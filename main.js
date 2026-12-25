@@ -21,6 +21,7 @@ const MEDIA_EXT = /\.(mp4|webm|mov|m4v|mkv|png|jpe?g|gif|webp)$/i;
 protocol.registerSchemesAsPrivileged([{ scheme: 'azzmedia', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, bypassCSP: true } }]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
+app.setName('AZZARO');
 app.setAppUserModelId('local.azzaro.app');
 const startHidden = process.argv.includes('--hidden');
 const ICON = path.join(__dirname, 'build', 'icon.png');

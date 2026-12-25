@@ -26,6 +26,7 @@ AZZARO updates itself: when a new release is out, it downloads in the background
 ```
 npm install
 npm run dist          # builds dist/win-unpacked
+node tools/stamp.mjs dist/win-unpacked/AZZARO.exe build/icon.ico <version>   # names the exe AZZARO (needs: npm i resedit pe-library)
 cd installer && makensis -DVERSION=<version> azzaro.nsi   # builds dist/AZZARO-Setup.exe
 ```
 
