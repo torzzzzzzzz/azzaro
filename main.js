@@ -117,11 +117,54 @@ ipcMain.handle('notify', (_e, n) => {
 });
 
 /* ---------- Medal clips folder ---------- */
-let clipWatch = null; const settling = new Set();
+let clipWatch = null, rescanT = null; const settling = new Set();
+/* ---------- Medal clips ----------
+   Medal keeps its settings in %APPDATA%\Medal (the "store" folder and its database). We read the clip paths and
+   folder settings written there to find the folder Medal really saves to, instead of guessing. */
+const VIDEO = /\.(mp4|webm|mov|m4v|mkv)$/i;
+const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+function medalConfigured() {
+  if (process.platform !== 'win32') return '';
+  const roots = [process.env.APPDATA && path.join(process.env.APPDATA, 'Medal'), process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Medal')].filter(Boolean);
+  const files = [];
+  const walk = (d, depth) => { let l = []; try { l = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of l) { const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (depth < 2 && !/^(cache|code cache|gpucache|logs?|crashpad|blob_storage|session storage|local storage|indexeddb|recorder|bin|app-[\d.]+)$/i.test(e.name)) walk(p, depth + 1); }
+      else if (/\.(json|db|sqlite|ini|cfg|config|txt|ldb|log)$/i.test(e.name) && !/^(debug|error|main|renderer)\.log$/i.test(e.name)) { try { const st = fs.statSync(p); if (st.size < 40e6) files.push(p); } catch {} } } };
+  roots.forEach(r => walk(r, 0));
+  const clipDirs = new Map(), setDirs = new Map();
+  const pathRe = /([A-Za-z]:\\(?:[^\\"'\x00-\x1f<>|*?\r\n]+\\)*[^\\"'\x00-\x1f<>|*?\r\n]*)/g;
+  for (const f of files) {
+    let t = ''; try { t = fs.readFileSync(f, 'latin1'); } catch { continue; }
+    t = t.replace(/\\\\/g, '\\').replace(/\\\//g, '/');
+    t = t.replace(/([A-Za-z]:)\/([^"'\x00-\x1f<>|*?\r\n]*)/g, (m, d, rest) => d + '\\' + rest.replace(/\//g, '\\'));
+    for (const m of t.matchAll(pathRe)) {
+      let p = m[1].replace(/[\s.,;:]+$/, '');
+      const before = t.slice(Math.max(0, m.index - 60), m.index).toLowerCase();
+      if (VIDEO.test(p)) { const d = path.dirname(p); clipDirs.set(d, (clipDirs.get(d) || 0) + 1); }
+      else if (/(clip|capture|save|output|record|video|folder|directory)/.test(before) && isDir(p)) setDirs.set(p, (setDirs.get(p) || 0) + 1);
+    }
+  }
+  // Clips usually sit in game subfolders: Capture Folder\<Game>\clip.mp4. Find the shared parent that exists.
+  const existing = [...clipDirs.entries()].filter(([d]) => isDir(d)).sort((a, b) => b[1] - a[1]);
+  if (existing.length) {
+    const parents = new Map(); for (const [d, n] of existing) { const p = path.dirname(d); parents.set(p, (parents.get(p) || 0) + n); }
+    const [topDir] = existing[0], topParent = [...parents.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const siblings = existing.filter(([d]) => path.dirname(d) === topParent).length;
+    const pick = siblings >= 2 || /clips?$/i.test(path.basename(topParent)) || setDirs.has(topParent) ? topParent : topDir;
+    // Prefer a configured folder that contains the clips
+    const cfg = [...setDirs.keys()].filter(sd => pick.toLowerCase().startsWith(sd.toLowerCase())).sort((a, b) => b.length - a.length)[0];
+    return cfg && cfg.length > 3 ? cfg : pick;
+  }
+  const best = [...setDirs.entries()].filter(([d]) => /medal|clip|capture/i.test(d)).sort((a, b) => b[1] - a[1])[0];
+  return best ? best[0] : '';
+}
+ipcMain.handle('medalConfigured', () => { try { return medalConfigured(); } catch { return ''; } });
 ipcMain.handle('detectMedal', () => {
   const h = os.homedir(), v = path.join(h, 'Videos');
-  return ['C:\\Medal', 'C:\\Medal\\Clips', 'D:\\Medal', 'D:\\Medal\\Clips', path.join(v, 'Medal'), path.join(v, 'Medal Clips'), path.join(v, 'MedalTV'), path.join(h, 'Documents', 'Medal'), path.join(h, 'Medal')]
-    .filter(p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } });
+  let cfg = ''; try { cfg = medalConfigured(); } catch {}
+  const guesses = ['C:\\Medal', 'C:\\Medal\\Clips', 'D:\\Medal', 'D:\\Medal\\Clips', path.join(v, 'Medal'), path.join(v, 'Medal Clips'), path.join(v, 'MedalTV'), path.join(h, 'Documents', 'Medal'), path.join(h, 'Medal')].filter(isDir);
+  return [...new Set([cfg, ...guesses].filter(Boolean))];
 });
 function settle(p) {
   if (settling.has(p)) return; settling.add(p); let last = -1, tries = 0;
@@ -133,7 +176,14 @@ function settle(p) {
 ipcMain.handle('watchClips', (_e, dir) => {
   if (clipWatch) { clipWatch.close(); clipWatch = null; }
   if (!dir || !fs.existsSync(dir)) return false;
-  try { clipWatch = fs.watch(dir, { recursive: true }, (_ev, name) => { if (name && /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)) settle(path.join(dir, name)); }); return true; } catch { return false; }
+  try {
+    clipWatch = fs.watch(dir, { recursive: true }, (_ev, name) => {
+      if (name && VIDEO.test(name)) settle(path.join(dir, String(name)));
+      clearTimeout(rescanT); rescanT = setTimeout(() => win && win.webContents.send('clips-rescan'), 8000);
+    });
+    clipWatch.on('error', () => { try { clipWatch.close(); } catch {} clipWatch = null; win && win.webContents.send('clips-rescan'); });
+    return true;
+  } catch { return false; }
 });
 
 /* ---------- playtime ---------- */
@@ -535,6 +585,6 @@ ipcMain.handle('pickFolder', async () => { const r = await dialog.showOpenDialog
 ipcMain.handle('pickExe', async () => { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe', 'lnk', 'url', 'bat'] }] }); return r.canceled ? '' : r.filePaths[0]; });
 ipcMain.handle('listClips', async (_e, dir) => {
   const out = []; const walk = (d, depth) => { let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
-    for (const f of list) { const p = path.join(d, f.name); if (f.isDirectory() && depth < 3) walk(p, depth + 1); else if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(f.name)) { try { out.push({ name: f.name, path: p, folder: path.basename(d), mtime: fs.statSync(p).mtimeMs }); } catch {} } } };
+    for (const f of list) { const p = path.join(d, f.name); if (f.isDirectory() && depth < 4) walk(p, depth + 1); else if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(f.name)) { try { out.push({ name: f.name, path: p, folder: path.basename(d), mtime: fs.statSync(p).mtimeMs }); } catch {} } } };
   walk(String(dir || ''), 0); return out.sort((a, b) => b.mtime - a.mtime).slice(0, 300);
 });

@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('azz', {
   pickExe: () => ipcRenderer.invoke('pickExe'),
   listClips: dir => ipcRenderer.invoke('listClips', dir),
   detectMedal: () => ipcRenderer.invoke('detectMedal'),
+  medalConfigured: () => ipcRenderer.invoke('medalConfigured'),
+  onClipsRescan: on('clips-rescan'),
   watchClips: dir => ipcRenderer.invoke('watchClips', dir),
   onClipAdded: on('clip-added'),
   notify: n => ipcRenderer.invoke('notify', n),

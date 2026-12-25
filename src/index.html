@@ -514,7 +514,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.2.0';
+const VERSION = '4.2.1';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1264,10 +1264,24 @@ function addClipFile(f){
   S.clips.unshift({id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title:String(f.name).replace(/\.[^.]+$/, ''), game:'', tag:g ? g.id : '', at:f.mtime || Date.now(), src:{type:'path', value:f.path}});
   return true;
 }
-async function syncClips(){
-  if (!D || !set().clipsFolder) return 0;
+let syncing = false;
+async function syncClips(quiet){
+  if (!D || !set().clipsFolder || syncing) return 0; syncing = true;
   let n = 0; try { const files = await D.listClips(set().clipsFolder); for (const f of files.slice().reverse()) if (addClipFile(f)) n++; } catch (e) {}
-  if (n) save(); D.watchClips(set().autoClips ? set().clipsFolder : ''); return n;
+  syncing = false;
+  if (n) { save(); if (S.view === 'clips' || S.view === 'home') rerender(); if (quiet === 'toast') toast(n === 1 ? `New clip from Medal: ${S.clips[0].title}` : `${n} new clips from Medal.`); }
+  if (quiet !== 'rescan') D.watchClips(set().autoClips ? set().clipsFolder : ''); return n;
+}
+/* Make sure AZZARO watches the folder Medal really saves to, and catch up on clips made while it was closed */
+async function medalCheck(){
+  if (!D || !D.medalConfigured) return;
+  let cfg = ''; try { cfg = await D.medalConfigured(); } catch (e) {}
+  const cur = set().clipsFolder, low = x => String(x || '').toLowerCase().replace(/[\\/]+$/, '');
+  if (cfg && low(cfg) !== low(cur) && !low(cfg).startsWith(low(cur) + '\\')) {
+    set().clipsFolder = cfg; if (!cur) set().autoClips = true; save();
+    toast(cur ? 'Medal saves to a different folder, so AZZARO switched to it.' : 'Found your Medal folder. New clips appear by themselves.');
+  }
+  await syncClips('toast');
 }
 async function medalDialog(){
   if (!D) { openBox(`<div class="boxHead"><h3>Connect Medal</h3><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div><p>In the desktop app, AZZARO watches the folder Medal saves your clips to. Every new clip shows up here by itself a few seconds after Medal saves it.</p><div class="end"><button class="btn-p" data-close>Got it</button></div>`); return; }
@@ -2142,7 +2156,10 @@ async function start(data){
     const upTick = () => { if (!GAME.on && !playing.size) D.checkUpdates?.(); setTimeout(upTick, 6 * 36e5); }; setTimeout(upTick, 8000);
     if (ACC.signedIn) { presenceTick(); loadCloudFriends().then(() => { if (S.view === 'squad') rerender(); }); }
     D.setTray?.(set().closeToTray);
-    trackGames(); syncClips();
+    trackGames(); medalCheck();
+    D.onClipsRescan?.(() => { if (set().autoClips) syncClips('toast').then(() => {}); });
+    addEventListener('focus', () => { if (set().autoClips && set().clipsFolder) syncClips('toast'); });
+    setInterval(() => { if (set().autoClips && set().clipsFolder && !GAME.on) syncClips('rescan'); }, 120000);
     setTimeout(() => checkLive(true), 2500); const liveTick = () => setTimeout(() => { checkLive(false).finally(liveTick); }, GAME.on ? 600000 : 120000); liveTick();
   }
 }
