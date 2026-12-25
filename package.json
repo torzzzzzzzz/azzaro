@@ -1,0 +1,47 @@
+{
+  "name": "azzaro",
+  "productName": "AZZARO",
+  "version": "4.1.0",
+  "description": "AZZARO: game launcher and streamer hub",
+  "author": "torz",
+  "main": "main.js",
+  "private": true,
+  "repository": { "type": "git", "url": "https://github.com/torzzzzzzzz/azzaro.git" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "release": "electron-builder --win --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "local.azzaro.app",
+    "productName": "AZZARO",
+    "copyright": "Personal app",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "mini-preload.js", "src/**", "build/icon.png"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "AZZARO",
+      "artifactName": "AZZARO-Setup.exe"
+    },
+    "portable": { "artifactName": "AZZARO-Portable.exe", "unpackDirName": "AZZARO" },
+    "publish": [{ "provider": "github", "owner": "torzzzzzzzz", "repo": "azzaro", "releaseType": "release" }]
+  }
+}

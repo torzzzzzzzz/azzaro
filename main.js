@@ -1,0 +1,540 @@
+// AZZARO desktop app: main process.
+// Serves the app from a private local web server (needed so Twitch and YouTube players work),
+// launches games through their launchers, scans the PC for installed games, and keeps your data in a file.
+const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification, Tray, Menu, nativeImage, globalShortcut, safeStorage } = require('electron');
+const os = require('os');
+const netSock = require('net');
+const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const { spawn, execFile } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const SRC = path.join(__dirname, 'src');
+const STATE = () => path.join(app.getPath('userData'), 'azzaro-state.json');
+const AUTH = () => path.join(app.getPath('userData'), 'azzaro-auth.json');
+// Public IDs built into AZZARO so nobody has to make their own. These are not secrets.
+const BUILTIN_TWITCH_ID = 'owg4khs90jcm4jms57r5y0qg6104py';   // Twitch app, client type Public (Device Code Flow, no secret)
+const BUILTIN_DISCORD_ID = '1585887737326731337';             // Discord application for Rich Presence
+const MEDIA_EXT = /\.(mp4|webm|mov|m4v|mkv|png|jpe?g|gif|webp)$/i;
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'azzmedia', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, bypassCSP: true } }]);
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.setAppUserModelId('local.azzaro.app');
+const startHidden = process.argv.includes('--hidden');
+const ICON = path.join(__dirname, 'build', 'icon.png');
+
+let win, port, tray = null, keepInTray = false, quitting = false, mini = null;
+function serve() {
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+  return new Promise(resolve => {
+    const server = http.createServer((req, res) => {
+      let rel = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (rel === '/') rel = '/index.html';
+      const file = path.normalize(path.join(SRC, rel));
+      if (!file.startsWith(SRC + path.sep) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => resolve(server.address().port));
+  });
+}
+
+async function createWindow() {
+  port = await serve();
+  win = new BrowserWindow({
+    width: 1400, height: 880, minWidth: 420, minHeight: 600, backgroundColor: '#090b0e', title: 'AZZARO', autoHideMenuBar: true, show: false,
+    icon: ICON,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: true }
+  });
+  win.once('ready-to-show', () => { if (startHidden && keepInTray) ensureTray(); else win.show(); });
+  win.on('close', e => { if (keepInTray && !quitting) { e.preventDefault(); win.hide(); ensureTray(); } });
+  win.loadURL(`http://localhost:${port}/index.html`);
+  const inApp = u => u.startsWith(`http://localhost:${port}/`);
+  win.webContents.on('did-finish-load', () => { if (startHidden) keepInTray = true; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!inApp(url)) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+}
+
+app.whenReady().then(() => {
+  protocol.handle('azzmedia', req => {
+    try {
+      const u = new URL(req.url); const p = decodeURIComponent(u.pathname.replace(/^\//, ''));
+      if (!MEDIA_EXT.test(p) || !fs.existsSync(p)) return new Response('not found', { status: 404 });
+      return net.fetch(pathToFileURL(p).toString(), { headers: req.headers });
+    } catch { return new Response('bad', { status: 400 }); }
+  });
+  createWindow();
+});
+function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+/* ---------- updates: the installed app updates itself from GitHub Releases ---------- */
+let updater = null; try { updater = require('electron-updater').autoUpdater; } catch {}
+let updateReady = null, updateBound = false;
+function checkUpdates() {
+  // The one-file portable copy can't update itself; only the installed app does.
+  if (!updater || !app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) return false;
+  if (!updateBound) {
+    updateBound = true; updater.autoDownload = true; updater.autoInstallOnAppQuit = true; updater.logger = null;
+    updater.on('update-downloaded', info => { updateReady = String(info && info.version || ''); if (win) win.webContents.send('update-ready', { version: updateReady }); });
+    updater.on('error', () => {});
+  }
+  updater.checkForUpdates().catch(() => {}); return true;
+}
+ipcMain.handle('update:check', () => { if (updateReady) { win && win.webContents.send('update-ready', { version: updateReady }); return true; } return checkUpdates(); });
+ipcMain.handle('update:install', () => { if (!updater || !updateReady) return false; quitting = true; fbQuitDone = true; setImmediate(() => updater.quitAndInstall(true, true)); return true; });
+
+/* ---------- game mode: get out of the way while you play ---------- */
+ipcMain.handle('gameMode', (_e, { on, action }) => {
+  if (!win) return false;
+  if (on) {
+    if (action === 'tray') { ensureTray(); win.hide(); if (tray && Notification.isSupported() && !gameModeToldOnce) { gameModeToldOnce = true; tray.displayBalloon?.({ title: 'AZZARO is in the tray', content: 'It waits here while you play. Click the icon to open it.' }); } }
+    else if (action === 'close') { setTimeout(() => { quitting = true; app.quit(); }, 1500); }
+    else win.minimize();
+  }
+  return true;
+});
+let gameModeToldOnce = false;
+app.on('second-instance', showWin);
+app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); try { discordClear(); } catch {} });
+app.on('window-all-closed', () => app.quit());
+function ensureTray() {
+  if (tray) return;
+  tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+  tray.setToolTip('AZZARO');
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open AZZARO', click: showWin }, { type: 'separator' }, { label: 'Quit AZZARO', click: () => { quitting = true; app.quit(); } }]));
+  tray.on('click', showWin);
+}
+ipcMain.handle('setTray', (_e, on) => { keepInTray = !!on; if (!keepInTray && tray) { tray.destroy(); tray = null; } return true; });
+
+/* ---------- live alerts ---------- */
+ipcMain.handle('notify', (_e, n) => {
+  if (!Notification.isSupported()) return false;
+  const note = new Notification({ title: String(n.title || '').slice(0, 80), body: String(n.body || '').slice(0, 200), icon: ICON });
+  note.on('click', () => { showWin(); win && win.webContents.send('open-streamer', String(n.id || '')); });
+  note.show(); return true;
+});
+
+/* ---------- Medal clips folder ---------- */
+let clipWatch = null; const settling = new Set();
+ipcMain.handle('detectMedal', () => {
+  const h = os.homedir(), v = path.join(h, 'Videos');
+  return ['C:\\Medal', 'C:\\Medal\\Clips', 'D:\\Medal', 'D:\\Medal\\Clips', path.join(v, 'Medal'), path.join(v, 'Medal Clips'), path.join(v, 'MedalTV'), path.join(h, 'Documents', 'Medal'), path.join(h, 'Medal')]
+    .filter(p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } });
+});
+function settle(p) {
+  if (settling.has(p)) return; settling.add(p); let last = -1, tries = 0;
+  const tick = () => { let size = -1; try { size = fs.statSync(p).size; } catch { settling.delete(p); return; }
+    if (size > 0 && size === last) { settling.delete(p); win && win.webContents.send('clip-added', { name: path.basename(p), path: p, folder: path.basename(path.dirname(p)), mtime: Date.now() }); return; }
+    last = size; if (++tries > 150) { settling.delete(p); return; } setTimeout(tick, 2000); };
+  setTimeout(tick, 1500);
+}
+ipcMain.handle('watchClips', (_e, dir) => {
+  if (clipWatch) { clipWatch.close(); clipWatch = null; }
+  if (!dir || !fs.existsSync(dir)) return false;
+  try { clipWatch = fs.watch(dir, { recursive: true }, (_ev, name) => { if (name && /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)) settle(path.join(dir, name)); }); return true; } catch { return false; }
+});
+
+/* ---------- playtime ---------- */
+let tracked = [], pollT = null; const POLL = 20;
+ipcMain.handle('trackGames', (_e, list) => {
+  tracked = (list || []).map(g => ({ id: String(g.id), exes: (g.exes || []).map(x => String(x).toLowerCase()).filter(Boolean) })).filter(g => g.exes.length);
+  if (!pollT && process.platform === 'win32') { pollT = setInterval(pollProcs, POLL * 1000); setTimeout(pollProcs, 3000); }
+  return true;
+});
+let nowPlaying = '';
+function pollProcs() {
+  execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 1e7 }, (err, out) => {
+    if (err) return; const names = new Set();
+    for (const line of out.split(/\r?\n/)) { const m = line.match(/^"([^"]+)"/); if (m) names.add(m[1].toLowerCase()); }
+    const ids = tracked.filter(g => g.exes.some(x => names.has(x))).map(g => g.id);
+    win && win.webContents.send('play-tick', { ids, sec: POLL });
+  });
+}
+
+/* ---------- Discord status (Rich Presence over Discord's local connection) ---------- */
+let dc = { sock: null, ready: false, id: '', want: null };
+function dcFrame(op, obj) { const j = Buffer.from(JSON.stringify(obj)); const h = Buffer.alloc(8); h.writeInt32LE(op, 0); h.writeInt32LE(j.length, 4); return Buffer.concat([h, j]); }
+function dcConnect(id, i = 0) {
+  return new Promise(resolve => {
+    if (dc.sock && dc.ready && dc.id === id) return resolve(true);
+    if (dc.sock) { try { dc.sock.destroy(); } catch {} dc.sock = null; dc.ready = false; }
+    if (i > 9) return resolve(false);
+    const pipe = process.platform === 'win32' ? `\\\\?\\pipe\\discord-ipc-${i}` : path.join(process.env.XDG_RUNTIME_DIR || os.tmpdir(), `discord-ipc-${i}`);
+    const s = netSock.createConnection(pipe);
+    let done = false; const fin = ok => { if (!done) { done = true; resolve(ok); } };
+    s.once('error', () => { if (!done) { done = true; dcConnect(id, i + 1).then(resolve); } });
+    s.on('close', () => { if (dc.sock === s) { dc.sock = null; dc.ready = false; } });
+    s.on('data', b => { try { const op = b.readInt32LE(0); const d = JSON.parse(b.slice(8, 8 + b.readInt32LE(4)).toString()); if (op === 1 && d.evt === 'READY') { dc.ready = true; fin(true); if (dc.want) dcSend(dc.want); } if (op === 2) fin(false); } catch {} });
+    s.once('connect', () => { dc.sock = s; dc.id = id; s.write(dcFrame(0, { v: 1, client_id: id })); setTimeout(() => fin(dc.ready), 4000); });
+  });
+}
+function dcSend(activity) { if (!dc.sock || !dc.ready) return; dc.sock.write(dcFrame(1, { cmd: 'SET_ACTIVITY', args: { pid: process.pid, activity }, nonce: String(Date.now()) + Math.random() })); }
+function discordClear() { if (dc.sock && dc.ready) dcSend(null); }
+ipcMain.handle('discord', async (_e, { id, activity }) => {
+  if (!/^\d{15,22}$/.test(String(id || ''))) { discordClear(); return { ok: false, error: 'no Discord app ID' }; }
+  const a = activity ? { details: String(activity.details || '').slice(0, 120), state: String(activity.state || '').slice(0, 120), timestamps: activity.start ? { start: Math.floor(activity.start / 1000) } : undefined, assets: /^https:\/\/(cdn\.akamai\.steamstatic\.com|images\.igdb\.com|static-cdn\.jtvnw\.net)\//.test(String(activity.image || '')) ? { large_image: String(activity.image), large_text: String(activity.details || '').slice(0, 120), small_image: 'azzaro', small_text: 'AZZARO' } : { large_image: 'azzaro', large_text: 'AZZARO' }, instance: false } : null;
+  dc.want = a; const ok = await dcConnect(String(id)); if (!ok) return { ok: false, error: 'Discord is not open' };
+  dcSend(a); return { ok: true };
+});
+
+/* ---------- mini player ---------- */
+ipcMain.handle('miniPlayer', (_e, ch) => {
+  if (!/^\w{2,30}$/.test(String(ch || ''))) return false;
+  const url = `http://localhost:${port}/mini.html?ch=${encodeURIComponent(ch)}`;
+  if (mini && !mini.isDestroyed()) { mini.loadURL(url); mini.show(); return true; }
+  mini = new BrowserWindow({ width: 480, height: 300, minWidth: 320, minHeight: 200, alwaysOnTop: true, frame: false, backgroundColor: '#000', title: 'AZZARO mini player', icon: ICON, skipTaskbar: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'mini-preload.js') } });
+  mini.setAlwaysOnTop(true, 'screen-saver');
+  mini.loadURL(url); mini.on('closed', () => { mini = null; });
+  mini.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  return true;
+});
+ipcMain.on('mini-close', () => { if (mini && !mini.isDestroyed()) mini.close(); });
+
+/* ---------- hotkey and start with Windows ---------- */
+let hk = '';
+ipcMain.handle('setHotkey', (_e, accel) => {
+  if (hk) { try { globalShortcut.unregister(hk); } catch {} hk = ''; }
+  if (!accel) return { ok: true };
+  try { const ok = globalShortcut.register(accel, () => win && win.webContents.send('hotkey')); if (ok) hk = accel; return ok ? { ok: true } : { ok: false, error: 'another app already uses that shortcut' }; }
+  catch { return { ok: false, error: 'that shortcut is not allowed' }; }
+});
+ipcMain.handle('showWindow', () => { showWin(); return true; });
+// The one-file version unpacks to a temp folder each run, so startup must point at the real AZZARO.exe.
+const exePath = () => process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+ipcMain.handle('setStartup', (_e, on) => { try { app.setLoginItemSettings({ openAtLogin: !!on, path: exePath(), args: ['--hidden'] }); return true; } catch { return false; } });
+ipcMain.handle('getStartup', () => { try { return app.getLoginItemSettings({ path: exePath(), args: ['--hidden'] }).openAtLogin; } catch { return false; } });
+
+/* ---------- open a game's launcher ---------- */
+ipcMain.handle('openLauncher', async (_e, s) => {
+  s = s || {};
+  const urls = { epic: 'com.epicgames.launcher://store', steam: 'steam://open/games', ubisoft: 'uplay://', battlenet: 'battlenet://', ea: 'origin2://' };
+  if (urls[s.launcher]) return openUrl(urls[s.launcher]);
+  if (s.launcher === 'lunar') return runExe(expand(s.lunarPath), []);
+  if (s.launcher === 'riot') return runExe(expand(s.riotPath), []);
+  if (s.launcher === 'custom') { const f = expand(s.appId); if (fs.existsSync(f)) { shell.showItemInFolder(f); return { ok: true }; } return { ok: false, error: 'program not found' }; }
+  return { ok: false, error: 'unknown launcher' };
+});
+
+/* ---------- saved data ---------- */
+// The Twitch secret is encrypted with Windows' own protection before it is written to disk.
+const canCrypt = () => { try { return safeStorage.isEncryptionAvailable(); } catch { return false; } };
+ipcMain.handle('state:load', () => {
+  try { const t = fs.readFileSync(STATE(), 'utf8'); const j = JSON.parse(t); const sec = j && j.settings && j.settings.twitchSecret;
+    if (typeof sec === 'string' && sec.startsWith('enc:')) { try { j.settings.twitchSecret = canCrypt() ? safeStorage.decryptString(Buffer.from(sec.slice(4), 'base64')) : ''; } catch { j.settings.twitchSecret = ''; } }
+    return JSON.stringify(j); } catch { return ''; }
+});
+ipcMain.handle('state:save', (_e, text) => {
+  try { const j = JSON.parse(String(text)); const sec = j && j.settings && j.settings.twitchSecret;
+    if (typeof sec === 'string' && sec && canCrypt()) j.settings.twitchSecret = 'enc:' + safeStorage.encryptString(sec).toString('base64');
+    const f = STATE(); fs.writeFileSync(f + '.tmp', JSON.stringify(j)); fs.renameSync(f + '.tmp', f); return true; } catch { return false; }
+});
+
+/* ---------- launching games ---------- */
+const expand = s => String(s || '').trim().replace(/^"|"$/g, '').replace(/%([^%]+)%/g, (m, k) => process.env[k] ?? process.env[k.toUpperCase()] ?? m);
+const safeId = s => /^[\w.:\-]{1,120}$/.test(String(s || '').trim());
+function splitArgs(s) { return (String(s || '').match(/"[^"]*"|\S+/g) || []).map(a => a.replace(/^"|"$/g, '')); }
+function runExe(file, args) {
+  return new Promise(resolve => {
+    if (!file) return resolve({ ok: false, error: 'no program path set' });
+    if (!fs.existsSync(file)) return resolve({ ok: false, error: `couldn't find ${file}. Check the path in Edit or Settings.` });
+    if (!/\.(exe|bat|cmd|lnk|url)$/i.test(file)) return shell.openPath(file).then(err => resolve(err ? { ok: false, error: err } : { ok: true }));
+    if (/\.(lnk|url)$/i.test(file)) return shell.openPath(file).then(err => resolve(err ? { ok: false, error: err } : { ok: true }));
+    try { const c = spawn(file, args, { cwd: path.dirname(file), detached: true, stdio: 'ignore', windowsHide: false }); c.on('error', e => resolve({ ok: false, error: e.message })); c.unref(); setTimeout(() => resolve({ ok: true }), 400); }
+    catch (e) { resolve({ ok: false, error: e.message }); }
+  });
+}
+async function openUrl(u) { try { await shell.openExternal(u); return { ok: true }; } catch (e) { return { ok: false, error: 'the launcher for this game does not seem to be installed' }; } }
+ipcMain.handle('launch', async (_e, s) => {
+  s = s || {}; const id = String(s.appId || '').trim();
+  const needId = () => ({ ok: false, error: 'the game ID looks wrong. Tap Edit, or use Scan my PC.' });
+  switch (s.launcher) {
+    case 'epic': return safeId(id) ? openUrl(`com.epicgames.launcher://apps/${encodeURIComponent(id)}?action=launch&silent=true`) : needId();
+    case 'steam': return /^\d+$/.test(id) ? openUrl(`steam://rungameid/${id}`) : needId();
+    case 'ubisoft': return /^\d+$/.test(id) ? openUrl(`uplay://launch/${id}/0`) : needId();
+    case 'battlenet': return safeId(id) ? openUrl(`battlenet://${encodeURIComponent(id)}`) : needId();
+    case 'ea': return safeId(id) ? openUrl(`origin2://game/launch?offerIds=${encodeURIComponent(id)}`) : needId();
+    case 'lunar': return runExe(expand(s.lunarPath), []);
+    case 'riot': return /^[\w]+$/.test(id) ? runExe(expand(s.riotPath), [`--launch-product=${id}`, '--launch-patchline=live']) : needId();
+    case 'custom': return runExe(expand(id), splitArgs(s.args));
+    default: return { ok: false, error: 'unknown launcher' };
+  }
+});
+
+/* ---------- scanning for installed games ---------- */
+function regQuery(key) { return new Promise(r => execFile('reg', ['query', key, '/s'], { windowsHide: true, maxBuffer: 4e6 }, (err, out) => r(err ? '' : out))); }
+function readJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }
+async function scanEpic() {
+  const dir = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests'); const out = [];
+  try { for (const f of fs.readdirSync(dir)) if (f.endsWith('.item')) { const j = readJson(path.join(dir, f)); if (j && j.DisplayName && j.AppName && !(j.bIsApplication === false && j.bIsIncompleteInstall)) out.push({ name: j.DisplayName, launcher: 'epic', appId: j.AppName }); } } catch {}
+  return out.filter(g => !/unreal engine|launcher/i.test(g.name));
+}
+async function scanSteam() {
+  let root = 'C:\\Program Files (x86)\\Steam'; const reg = await regQuery('HKCU\\Software\\Valve\\Steam');
+  const m = reg.match(/SteamPath\s+REG_SZ\s+(.+)/i); if (m) root = m[1].trim().replace(/\//g, '\\');
+  const libs = new Set([root]); try { const vdf = fs.readFileSync(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8'); for (const x of vdf.matchAll(/"path"\s+"([^"]+)"/g)) libs.add(x[1].replace(/\\\\/g, '\\')); } catch {}
+  const out = [];
+  for (const lib of libs) { const d = path.join(lib, 'steamapps'); let files = []; try { files = fs.readdirSync(d); } catch { continue; }
+    for (const f of files) if (/^appmanifest_\d+\.acf$/.test(f)) { try { const t = fs.readFileSync(path.join(d, f), 'utf8'); const id = (t.match(/"appid"\s+"(\d+)"/) || [])[1], name = (t.match(/"name"\s+"([^"]+)"/) || [])[1];
+      if (id && name && !/redistributable|steamworks|proton|runtime/i.test(name)) out.push({ name, launcher: 'steam', appId: id }); } catch {} } }
+  return out;
+}
+async function scanUbisoft() {
+  const out = [];
+  for (const key of ['HKLM\\SOFTWARE\\WOW6432Node\\Ubisoft\\Launcher\\Installs', 'HKLM\\SOFTWARE\\Ubisoft\\Launcher\\Installs']) {
+    const t = await regQuery(key); for (const x of t.matchAll(/Installs\\(\d+)\s*[\r\n]+\s*InstallDir\s+REG_SZ\s+(.+)/gi)) { const dir = x[2].trim().replace(/[\\/]+$/, ''); const name = dir.split(/[\\/]/).pop(); if (name && !out.some(o => o.appId === x[1])) out.push({ name, launcher: 'ubisoft', appId: x[1] }); }
+  }
+  return out;
+}
+ipcMain.handle('scan', async (_e, opts) => {
+  if (process.platform !== 'win32') return [];
+  const [e, s, u] = await Promise.all([scanEpic(), scanSteam(), scanUbisoft()]);
+  const found = [...e, ...s, ...u];
+  if (fs.existsSync(expand(opts && opts.lunarPath))) found.push({ name: 'Minecraft', launcher: 'lunar', appId: '' });
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+});
+
+/* ---------- web data for streamer pages ---------- */
+const ALLOWED = new Set(['decapi.me', 'www.youtube.com', 'www.twitch.tv', 'api.steampowered.com', 'store.steampowered.com', 'news.google.com']);
+ipcMain.handle('fetchText', async (_e, url) => {
+  const u = new URL(url); if (u.protocol !== 'https:' || !ALLOWED.has(u.hostname)) throw new Error('blocked');
+  const r = await net.fetch(u.toString(), { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status); return (await r.text()).slice(0, 3e6);
+});
+let tok = { key: '', value: '', until: 0 };
+async function appToken(id, secret) {
+  if (tok.key !== id + secret || Date.now() > tok.until) {
+    const r = await net.fetch('https://id.twitch.tv/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: 'client_credentials' }).toString() });
+    const j = await r.json(); if (!j.access_token) throw new Error('Twitch keys were not accepted');
+    tok = { key: id + secret, value: j.access_token, until: Date.now() + (j.expires_in - 120) * 1000 };
+  }
+  return tok.value;
+}
+
+/* ---------- Connect Twitch (Device Code Flow: the user signs in on twitch.tv, no secret needed) ---------- */
+// Tokens are kept in their own file, encrypted with Windows' protection when it is available.
+const SCOPES = 'user:read:follows';
+function readAuth() {
+  try { const t = fs.readFileSync(AUTH(), 'utf8');
+    const raw = t.startsWith('enc:') ? (canCrypt() ? safeStorage.decryptString(Buffer.from(t.slice(4), 'base64')) : '') : t;
+    const j = JSON.parse(raw); return j && j.access ? j : null; } catch { return null; }
+}
+function writeAuth(a) {
+  try { if (!a) { fs.rmSync(AUTH(), { force: true }); return; }
+    const raw = JSON.stringify(a); fs.writeFileSync(AUTH(), canCrypt() ? 'enc:' + safeStorage.encryptString(raw).toString('base64') : raw); } catch {}
+}
+let device = null;
+const form = o => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+const twCid = c => /^[a-z0-9]{20,40}$/i.test(String(c || '')) ? String(c) : BUILTIN_TWITCH_ID;
+ipcMain.handle('builtins', () => ({ twitch: !!BUILTIN_TWITCH_ID, discordId: BUILTIN_DISCORD_ID }));
+ipcMain.handle('twitch:deviceStart', async (_e, opts) => {
+  const cid = twCid(opts && opts.clientId);
+  if (!cid) return { ok: false, error: 'no Twitch app is built in yet' };
+  try {
+    const r = await net.fetch('https://id.twitch.tv/oauth2/device', form({ client_id: cid, scopes: SCOPES }));
+    const j = await r.json();
+    if (!j.device_code) return { ok: false, error: /client/i.test(j.message || '') ? 'Twitch did not accept the app. Its client type has to be Public.' : (j.message || 'Twitch did not answer') };
+    device = { cid, code: j.device_code, until: Date.now() + (j.expires_in || 1800) * 1000, every: Math.max(5, j.interval || 5), uri: j.verification_uri };
+    if (/^https:\/\/(www\.)?twitch\.tv\//.test(j.verification_uri)) shell.openExternal(j.verification_uri);
+    return { ok: true, userCode: j.user_code, uri: j.verification_uri, every: device.every };
+  } catch (e) { return { ok: false, error: "couldn't reach Twitch" }; }
+});
+ipcMain.handle('twitch:openActivate', () => { if (device && /^https:\/\/(www\.)?twitch\.tv\//.test(device.uri)) shell.openExternal(device.uri); return true; });
+async function whoAmI(a) {
+  const r = await net.fetch('https://api.twitch.tv/helix/users', { headers: { 'Client-Id': a.cid, Authorization: 'Bearer ' + a.access } });
+  const j = await r.json(); const u = j && j.data && j.data[0]; if (u) { a.uid = u.id; a.login = u.login; a.name = u.display_name; a.pic = u.profile_image_url; }
+  return a;
+}
+ipcMain.handle('twitch:devicePoll', async () => {
+  if (!device) return { ok: false, error: 'start again' };
+  if (Date.now() > device.until) { device = null; return { ok: false, error: 'the code ran out, start again' }; }
+  try {
+    const r = await net.fetch('https://id.twitch.tv/oauth2/token', form({ client_id: device.cid, scopes: SCOPES, device_code: device.code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }));
+    const j = await r.json();
+    if (j.access_token) {
+      const a = await whoAmI({ cid: device.cid, access: j.access_token, refresh: j.refresh_token || '', until: Date.now() + ((j.expires_in || 3600) - 120) * 1000 });
+      writeAuth(a); device = null; return { ok: true, login: a.login, name: a.name };
+    }
+    const m = String(j.message || '');
+    if (/pending/i.test(m)) return { ok: false, pending: true };
+    if (/slow/i.test(m)) { device.every += 5; return { ok: false, pending: true }; }
+    if (/denied/i.test(m)) { device = null; return { ok: false, error: 'you said no on Twitch' }; }
+    device = null; return { ok: false, error: m || 'Twitch did not finish signing in' };
+  } catch (e) { return { ok: false, pending: true }; }
+});
+ipcMain.handle('twitch:status', () => { const a = readAuth(); return a ? { connected: true, login: a.login || '', name: a.name || a.login || '', pic: a.pic || '' } : { connected: false }; });
+ipcMain.handle('twitch:logout', async () => {
+  const a = readAuth(); writeAuth(null);
+  if (a) { try { await net.fetch('https://id.twitch.tv/oauth2/revoke', form({ client_id: a.cid, token: a.access })); } catch {} }
+  return true;
+});
+async function userToken(force) {
+  const a = readAuth(); if (!a) return null;
+  if (!force && Date.now() < a.until) return a;
+  if (!a.refresh) return null;
+  try {
+    const r = await net.fetch('https://id.twitch.tv/oauth2/token', form({ client_id: a.cid, grant_type: 'refresh_token', refresh_token: a.refresh }));
+    const j = await r.json(); if (!j.access_token) { writeAuth(null); return null; }
+    a.access = j.access_token; a.refresh = j.refresh_token || a.refresh; a.until = Date.now() + ((j.expires_in || 3600) - 120) * 1000; writeAuth(a); return a;
+  } catch { return a; }
+}
+ipcMain.handle('twitch', async (_e, { path: p, params, id, secret }) => {
+  if (!/^(users|streams|search\/channels|games|channels\/followed)$/.test(p)) throw new Error('bad request');
+  const qs = new URLSearchParams();
+  let a = await userToken(false), cid, bearer;
+  for (const [k, v] of Object.entries(params || {})) qs.append(k, k === 'user_id' && v === 'me' ? (a && a.uid || '') : String(v));
+  if (a) { cid = a.cid; bearer = a.access; }
+  else if (id && secret && p !== 'channels/followed') { cid = id; bearer = await appToken(id, secret); }
+  else throw new Error('not connected');
+  let r = await net.fetch(`https://api.twitch.tv/helix/${p}?${qs}`, { headers: { 'Client-Id': cid, Authorization: 'Bearer ' + bearer } });
+  if (r.status === 401 && a) { a = await userToken(true); if (a) r = await net.fetch(`https://api.twitch.tv/helix/${p}?${qs}`, { headers: { 'Client-Id': a.cid, Authorization: 'Bearer ' + a.access } }); }
+  return r.json();
+});
+
+/* ---------- official game art from IGDB (optional: needs a Confidential Twitch app's ID and secret) ---------- */
+ipcMain.handle('igdbArt', async (_e, { name, id, secret }) => {
+  if (!name || !id || !secret) return null;
+  const t = await appToken(id, secret);
+  const q = `search "${String(name).replace(/["\\]/g, '').slice(0, 60)}"; fields name,cover.image_id,artworks.image_id,screenshots.image_id; limit 6;`;
+  const r = await net.fetch('https://api.igdb.com/v4/games', { method: 'POST', headers: { 'Client-ID': id, Authorization: 'Bearer ' + t, 'Content-Type': 'text/plain' }, body: q });
+  const list = await r.json(); if (!Array.isArray(list) || !list.length) return null;
+  const g = list.find(x => String(x.name).toLowerCase() === String(name).toLowerCase()) || list[0];
+  const img = (o, size) => o && /^[\w]+$/.test(o.image_id) ? `https://images.igdb.com/igdb/image/upload/${size}/${o.image_id}.jpg` : '';
+  const hero = img((g.artworks || [])[0], 't_1080p') || img((g.screenshots || [])[0], 't_1080p') || img(g.cover, 't_1080p');
+  return hero ? { hero, cover: img((g.artworks || [])[0], 't_720p') || img(g.cover, 't_720p') || hero } : null;
+});
+
+/* ---------- AZZARO accounts (Firebase, free Spark plan) ----------
+   Uses Firebase's web APIs directly: Authentication for sign-in, Firestore for profiles and friends,
+   Realtime Database for online status. The config values are public IDs, not secrets. No Analytics. */
+const FB = { apiKey: 'AIzaSyC_PtbQVaB94Y7Uj9j9y6RdXohGxQ2aRvY', project: 'azzaro-launcher', rtdb: 'https://azzaro-launcher-default-rtdb.firebaseio.com' };
+const FBA = () => path.join(app.getPath('userData'), 'azzaro-account.json');
+const FS = `https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents`;
+function fbRead() { try { const t = fs.readFileSync(FBA(), 'utf8'); const raw = t.startsWith('enc:') ? (canCrypt() ? safeStorage.decryptString(Buffer.from(t.slice(4), 'base64')) : '') : t; const j = JSON.parse(raw); return j && j.refresh ? j : null; } catch { return null; } }
+function fbWrite(a) { try { if (!a) { fs.rmSync(FBA(), { force: true }); return; } const raw = JSON.stringify(a); fs.writeFileSync(FBA(), canCrypt() ? 'enc:' + safeStorage.encryptString(raw).toString('base64') : raw); } catch {} }
+const FB_ERR = {
+  EMAIL_EXISTS: 'that email already has an AZZARO account, so sign in instead',
+  EMAIL_NOT_FOUND: 'no account uses that email', INVALID_PASSWORD: 'that password is wrong', INVALID_LOGIN_CREDENTIALS: 'the email or password is wrong',
+  INVALID_EMAIL: "that email doesn't look right", MISSING_PASSWORD: 'type a password', USER_DISABLED: 'that account is turned off',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'too many tries, wait a few minutes',
+  OPERATION_NOT_ALLOWED: 'email sign-in is off. In the Firebase console, open Authentication, Sign-in method, and turn on Email/Password',
+  CONFIGURATION_NOT_FOUND: 'Authentication is not set up. In the Firebase console, open Authentication and click Get started'
+};
+function fbErr(j, fallback) {
+  const m = String((j && j.error && j.error.message) || '');
+  if (/^WEAK_PASSWORD/.test(m)) return 'use a password of at least 6 characters';
+  const key = Object.keys(FB_ERR).find(k => m.startsWith(k)); return key ? FB_ERR[key] : (m || fallback);
+}
+async function fbJson(url, opt) { const r = await net.fetch(url, opt); let j = null; try { j = await r.json(); } catch {} return { ok: r.ok, status: r.status, j }; }
+let fbTok = { id: '', until: 0 };
+async function fbToken() {
+  const a = fbRead(); if (!a) return null;
+  if (fbTok.id && Date.now() < fbTok.until && fbTok.uid === a.uid) return { ...a, id: fbTok.id };
+  const r = await fbJson(`https://securetoken.googleapis.com/v1/token?key=${FB.apiKey}`, form({ grant_type: 'refresh_token', refresh_token: a.refresh }));
+  if (!r.ok || !r.j || !r.j.id_token) { if (r.status === 400) fbWrite(null); return null; }
+  fbTok = { id: r.j.id_token, uid: r.j.user_id, until: Date.now() + (Number(r.j.expires_in || 3600) - 120) * 1000 };
+  if (r.j.refresh_token && r.j.refresh_token !== a.refresh) { a.refresh = r.j.refresh_token; fbWrite(a); }
+  return { ...a, id: fbTok.id };
+}
+// Firestore values <-> plain objects
+const toFs = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'number' ? { integerValue: String(Math.round(v)) } : typeof v === 'boolean' ? { booleanValue: v } : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } } : { nullValue: null };
+const fromFs = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'booleanValue' in v ? v.booleanValue : 'timestampValue' in v ? v.timestampValue : 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fromFs(x)])) : null;
+const docToUser = d => { if (!d || !d.name) return null; const f = Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, fromFs(v)])); return { uid: d.name.split('/').pop(), name: f.name || '', status: f.status || '', fav: f.fav || '', code: f.code || '', av: f.av || {} }; };
+const fsErr = r => r.status === 403 ? 'Firestore said no. In the Firebase console, open Firestore Database, Rules, paste the rules from ONLINE-PLAN.md and click Publish'
+  : r.status === 404 && /database/i.test(JSON.stringify(r.j || '')) ? 'Firestore is not created yet. In the Firebase console, open Firestore Database and click Create database'
+  : (r.j && r.j.error && r.j.error.message) || ('error ' + r.status);
+const authH = t => ({ Authorization: 'Bearer ' + t.id, 'Content-Type': 'application/json' });
+const cleanStr = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
+function cleanProfile(p) {
+  const av = {}; for (const [k, v] of Object.entries((p && p.av) || {}).slice(0, 20)) if (/^\w{1,12}$/.test(k)) av[k] = cleanStr(v, 16);
+  const name = cleanStr(p && p.name, 24) || 'Player';
+  return { name, nameLower: name.toLowerCase(), status: cleanStr(p && p.status, 60), fav: cleanStr(p && p.fav, 40), code: cleanStr(p && p.code, 12), av };
+}
+async function fbSaveProfile(t, p) {
+  const r = await fbJson(`${FS}/users/${t.uid}`, { method: 'PATCH', headers: authH(t), body: JSON.stringify({ fields: toFs(cleanProfile(p)).mapValue.fields }) });
+  return r.ok ? { ok: true } : { ok: false, error: fsErr(r) };
+}
+async function fbSign(kind, { email, password, profile }) {
+  const url = `https://identitytoolkit.googleapis.com/v1/accounts:${kind === 'up' ? 'signUp' : 'signInWithPassword'}?key=${FB.apiKey}`;
+  let r; try { r = await fbJson(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: cleanStr(email, 120), password: String(password || '').slice(0, 128), returnSecureToken: true }) }); }
+  catch { return { ok: false, error: "couldn't reach AZZARO accounts. Check your internet" }; }
+  if (!r.ok || !r.j || !r.j.idToken) return { ok: false, error: fbErr(r.j, 'sign-in failed') };
+  const a = { uid: r.j.localId, email: r.j.email, refresh: r.j.refreshToken }; fbWrite(a);
+  fbTok = { id: r.j.idToken, uid: a.uid, until: Date.now() + (Number(r.j.expiresIn || 3600) - 120) * 1000 };
+  const t = { ...a, id: r.j.idToken };
+  let me = null;
+  if (kind === 'up') { const s = await fbSaveProfile(t, profile); if (!s.ok) return { ok: true, uid: a.uid, email: a.email, warn: s.error }; }
+  else { const g = await fbJson(`${FS}/users/${a.uid}`, { headers: authH(t) }); me = g.ok ? docToUser(g.j) : null; if (!me && profile) await fbSaveProfile(t, profile); }
+  return { ok: true, uid: a.uid, email: a.email, me };
+}
+ipcMain.handle('fb:signUp', (_e, o) => fbSign('up', o || {}));
+ipcMain.handle('fb:signIn', (_e, o) => fbSign('in', o || {}));
+ipcMain.handle('fb:status', async () => { const a = fbRead(); return a ? { signedIn: true, uid: a.uid, email: a.email } : { signedIn: false }; });
+ipcMain.handle('fb:signOut', async () => { await fbPresence({ state: 'offline' }).catch(() => {}); fbWrite(null); fbTok = { id: '', until: 0 }; return true; });
+ipcMain.handle('fb:reset', async (_e, email) => {
+  const r = await fbJson(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${FB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: cleanStr(email, 120) }) }).catch(() => ({ ok: false }));
+  return r.ok ? { ok: true } : { ok: false, error: fbErr(r.j, "couldn't send the email") };
+});
+ipcMain.handle('fb:saveProfile', async (_e, p) => { const t = await fbToken(); if (!t) return { ok: false, error: 'not signed in' }; return fbSaveProfile(t, p); });
+ipcMain.handle('fb:search', async (_e, q) => {
+  const t = await fbToken(); if (!t) return { ok: false, error: 'not signed in' };
+  const n = cleanStr(q, 24).toLowerCase(); if (n.length < 2) return { ok: true, users: [] };
+  const body = { structuredQuery: { from: [{ collectionId: 'users' }], where: { compositeFilter: { op: 'AND', filters: [
+    { fieldFilter: { field: { fieldPath: 'nameLower' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: n } } },
+    { fieldFilter: { field: { fieldPath: 'nameLower' }, op: 'LESS_THAN', value: { stringValue: n + '\uf8ff' } } }] } },
+    orderBy: [{ field: { fieldPath: 'nameLower' } }], limit: 12 } };
+  const r = await fbJson(`${FS}:runQuery`, { method: 'POST', headers: authH(t), body: JSON.stringify(body) });
+  if (!r.ok) return { ok: false, error: fsErr(r) };
+  return { ok: true, users: (r.j || []).map(x => docToUser(x.document)).filter(u => u && u.uid !== t.uid) };
+});
+ipcMain.handle('fb:friends', async () => {
+  const t = await fbToken(); if (!t) return { ok: false, error: 'not signed in' };
+  const r = await fbJson(`${FS}/users/${t.uid}/friends?pageSize=200`, { headers: authH(t) });
+  if (!r.ok) return { ok: false, error: fsErr(r) };
+  const ids = ((r.j && r.j.documents) || []).map(d => d.name.split('/').pop()).filter(id => /^[\w-]{6,64}$/.test(id));
+  if (!ids.length) return { ok: true, users: [] };
+  const b = await fbJson(`${FS}:batchGet`, { method: 'POST', headers: authH(t), body: JSON.stringify({ documents: ids.map(id => `projects/${FB.project}/databases/(default)/documents/users/${id}`) }) });
+  if (!b.ok) return { ok: false, error: fsErr(b) };
+  return { ok: true, users: (b.j || []).map(x => docToUser(x.found)).filter(Boolean) };
+});
+ipcMain.handle('fb:addFriend', async (_e, uid) => {
+  const t = await fbToken(); if (!t) return { ok: false, error: 'not signed in' }; if (!/^[\w-]{6,64}$/.test(String(uid)) || uid === t.uid) return { ok: false, error: 'bad friend' };
+  const r = await fbJson(`${FS}/users/${t.uid}/friends/${uid}`, { method: 'PATCH', headers: authH(t), body: JSON.stringify({ fields: { at: { timestampValue: new Date().toISOString() } } }) });
+  return r.ok ? { ok: true } : { ok: false, error: fsErr(r) };
+});
+ipcMain.handle('fb:removeFriend', async (_e, uid) => {
+  const t = await fbToken(); if (!t) return { ok: false, error: 'not signed in' }; if (!/^[\w-]{6,64}$/.test(String(uid))) return { ok: false };
+  const r = await fbJson(`${FS}/users/${t.uid}/friends/${uid}`, { method: 'DELETE', headers: authH(t) });
+  return r.ok ? { ok: true } : { ok: false, error: fsErr(r) };
+});
+// Online status: a tiny write about once a minute (every 2 minutes while you play). Friends count you as
+// online if your last write is under 3 minutes old.
+async function fbPresence({ state, game }) {
+  const t = await fbToken(); if (!t) return { ok: false, error: 'not signed in' };
+  const r = await fbJson(`${FB.rtdb}/status/${t.uid}.json?auth=${encodeURIComponent(t.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: state === 'offline' ? 'offline' : 'online', game: cleanStr(game, 60), at: { '.sv': 'timestamp' } }) });
+  return r.ok ? { ok: true } : { ok: false, error: r.status === 401 || r.status === 403 ? 'Realtime Database said no. In the Firebase console, open Realtime Database, Rules, paste the rules from ONLINE-PLAN.md and click Publish' : r.status === 404 ? 'Realtime Database is not created yet' : 'error ' + r.status };
+}
+ipcMain.handle('fb:presence', (_e, o) => fbPresence(o || {}).catch(() => ({ ok: false, error: 'offline' })));
+ipcMain.handle('fb:friendStatus', async (_e, uids) => {
+  const t = await fbToken(); if (!t) return {};
+  const out = {}; const list = (uids || []).filter(u => /^[\w-]{6,64}$/.test(String(u))).slice(0, 60);
+  await Promise.all(list.map(async u => { try { const r = await fbJson(`${FB.rtdb}/status/${u}.json?auth=${encodeURIComponent(t.id)}`); if (r.ok && r.j) out[u] = { state: r.j.state === 'online' ? 'online' : 'offline', game: cleanStr(r.j.game, 60), at: Number(r.j.at) || 0 }; } catch {} }));
+  return { now: Date.now(), status: out };
+});
+let fbQuitDone = false;
+app.on('before-quit', e => { if (fbQuitDone || !fbRead()) return; e.preventDefault(); fbQuitDone = true; Promise.race([fbPresence({ state: 'offline' }), new Promise(r => setTimeout(r, 1500))]).finally(() => app.quit()); });
+
+/* ---------- files ---------- */
+ipcMain.handle('saveFile', async (_e, text, name) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: name || 'azzaro.json', filters: [{ name: 'AZZARO setup', extensions: ['json'] }] });
+  if (canceled || !filePath) return false; fs.writeFileSync(filePath, String(text), 'utf8'); return true;
+});
+ipcMain.handle('pickFolder', async () => { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Choose your clips folder' }); return r.canceled ? '' : r.filePaths[0]; });
+ipcMain.handle('pickExe', async () => { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe', 'lnk', 'url', 'bat'] }] }); return r.canceled ? '' : r.filePaths[0]; });
+ipcMain.handle('listClips', async (_e, dir) => {
+  const out = []; const walk = (d, depth) => { let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const f of list) { const p = path.join(d, f.name); if (f.isDirectory() && depth < 3) walk(p, depth + 1); else if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(f.name)) { try { out.push({ name: f.name, path: p, folder: path.basename(d), mtime: fs.statSync(p).mtimeMs }); } catch {} } } };
+  walk(String(dir || ''), 0); return out.sort((a, b) => b.mtime - a.mtime).slice(0, 300);
+});

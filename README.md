@@ -1,0 +1,39 @@
+# AZZARO
+
+A game launcher and streamer hub for Windows.
+
+## Install
+
+1. Download **AZZARO-Setup.exe** from the newest release on the Releases page.
+2. Double-click it. AZZARO installs itself (no admin needed), adds a Desktop and Start menu shortcut, and opens.
+3. Windows may say "Windows protected your PC" because the app isn't signed. Click **More info**, then **Run anyway**.
+
+AZZARO updates itself: when a new release is out, it downloads in the background and asks you to restart. Your settings, clips and friends live in `%APPDATA%\AZZARO` and stay through updates and reinstalls.
+
+## What it does
+
+- **Games**: Play buttons that start games through their own launchers (Epic, Steam, Ubisoft Connect, Lunar Client, Battle.net, EA app, Riot Client or any .exe). Official game art loads from the store on your PC. Your own clip or picture can replace it per game. First-run setup finds your installed games by itself.
+- **Game mode**: when you press Play, AZZARO hides to the tray and pauses everything, so your FPS stays where it should be.
+- **Streamers**: the Core tab, Favorites, Archive, live status, stream previews, a mini player, and the newest YouTube videos, TikToks and X posts.
+- **Search everything** (Ctrl + K): games, streamers, clips, YouTube videos and settings.
+- **Clips**: connects to your Medal folder and adds new clips by themselves, with clip of the week.
+- **Squad**: animated avatars, free AZZARO accounts, finding friends by name, and seeing who's online and what they're playing.
+- **Connect Twitch** with one button, and **Discord** status with nothing to set up.
+
+## Build it yourself
+
+```
+npm install
+npm run dist          # builds dist/win-unpacked
+cd installer && makensis -DVERSION=<version> azzaro.nsi   # builds dist/AZZARO-Setup.exe
+```
+
+To release an update:
+
+1. Bump `version` in package.json.
+2. Build.
+3. Upload `AZZARO-Setup.exe` and `latest.yml` to a new GitHub release named `v<version>`, and publish it.
+
+Installed copies pick it up on their next start.
+
+Game art is shown from Steam, Twitch and IGDB and belongs to its owners. It's loaded on the user's PC and never packed into the app. Icons by [Lucide](https://lucide.dev) (ISC License).
