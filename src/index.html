@@ -442,6 +442,14 @@ main.enter{animation-duration:.2s}
 @keyframes avBop{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 @keyframes avLed{50%{opacity:.25}}
 .ph{background:var(--panel2)!important}.scan{display:none}
+.navSub{min-height:32px!important;padding-left:44px!important;font-size:13.5px;color:var(--mute)}
+.navSub[aria-current=page]{background:transparent!important;color:var(--ink)!important;font-weight:600}
+.gchips{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 14px}
+.presetGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}.presetGrid .card p{color:var(--mute);font-size:14px;margin:4px 0 14px}
+.gpRow[aria-pressed=true]{border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel2))}
+.gpBox{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;border:1.5px solid var(--line);color:transparent;flex:none}
+.gpRow[aria-pressed=true] .gpBox{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+@media(max-width:860px){.navSub{display:none!important}}
 .accCard{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px}.accCard>div:first-child{flex:1;min-width:240px}.accCard p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .onl{position:relative;display:block}.onl::after{content:"";position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:var(--mute);box-shadow:0 0 0 3px var(--panel)}.onl.on::after{background:#40c057}
 .onTag{background:color-mix(in srgb,#40c057 20%,transparent)!important;color:#69db7c!important}
@@ -506,7 +514,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.1.0';
+const VERSION = '4.2.0';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -528,14 +536,26 @@ const ICONS = {"games":[["line",{"x1":"6","x2":"10","y1":"11","y2":"11"}],["line
 const ic = (n, f) => { const nodes = ICONS[n]; const inner = nodes ? nodes.map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('') : `<path d="${P[n] || ''}"/>`; return `<svg class="ic${f ? ' f' : ''}" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`; };
 const LOGO = id => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs><path d="M24 2l19 11v22L24 46 5 35V13z" fill="url(#${id})"/><path d="M24 9l13 7.5v15L24 39l-13-7.5v-15z" fill="#06080b" opacity=".88"/><path d="M15 33l9-21 9 21h-5l-4-10-4 10z" fill="url(#${id})"/><path d="M19.5 27h11l-1.6 3.4H18z" fill="#fff"/></svg>`;
 
-const CORE = [
-  {id:'stableronaldo', name:'StableRonaldo', c:'#ff4655', yt:'@StableRonaldoLive', tt:'realstableronaldo', x:'stableronaldo'},
-  {id:'adapt', name:'Adapt', c:'#2fb8ff', yt:'@Adapt', tt:'adapt', x:'fazeadapt'},
-  {id:'jasontheween', name:'JasonTheWeen', c:'#ffb020', yt:'UCxoKaKMzulp6sfQGOhNJnzQ', tt:'jasontheween', x:'jasontheween'},
-  {id:'lacy', name:'Lacy', c:'#19e3b1', yt:'', tt:'lacy', x:'LacyHimself'},
-  {id:'silky', name:'Silky', c:'#c77dff', yt:'@SilkyLive', tt:'yungsilk', x:'SilkySzn'},
-  {id:'marlon', name:'Marlon', c:'#ff7ab6', yt:'', tt:'marlon3lg', x:'Mar3lg'}
-];
+/* Streamer groups. Each one can be a tab. Presets are starting points; every member can be edited. */
+const PRESETS = {
+  core:{name:'The Core', blurb:'StableRonaldo, Adapt, JasonTheWeen, Lacy, Silky, Marlon', members:[
+    {id:'stableronaldo', name:'StableRonaldo', c:'#ff4655', yt:'@StableRonaldoLive', tt:'realstableronaldo', x:'stableronaldo'},
+    {id:'adapt', name:'Adapt', c:'#2fb8ff', yt:'@Adapt', tt:'adapt', x:'fazeadapt'},
+    {id:'jasontheween', name:'JasonTheWeen', c:'#ffb020', yt:'UCxoKaKMzulp6sfQGOhNJnzQ', tt:'jasontheween', x:'jasontheween'},
+    {id:'lacy', name:'Lacy', c:'#19e3b1', yt:'', tt:'lacy', x:'LacyHimself'},
+    {id:'silky', name:'Silky', c:'#c77dff', yt:'@SilkyLive', tt:'yungsilk', x:'SilkySzn'},
+    {id:'marlon', name:'Marlon', c:'#ff7ab6', yt:'', tt:'marlon3lg', x:'Mar3lg'}]},
+  amp:{name:'AMP', blurb:'Kai Cenat, Duke Dennis, Agent 00, ImDavisss, ChrisNxtDoor', members:[
+    {id:'kaicenat', name:'Kai Cenat'}, {id:'dukedennis', name:'Duke Dennis'}, {id:'agent00', name:'Agent 00'}, {id:'imdavisss', name:'ImDavisss'}, {id:'chrisnxtdoor', name:'ChrisNxtDoor'}]},
+  otk:{name:'OTK', blurb:'Asmongold, Mizkif, Esfand, Nmplol, Emiru', members:[
+    {id:'zackrawrr', name:'Asmongold'}, {id:'mizkif', name:'Mizkif'}, {id:'esfandtv', name:'Esfand'}, {id:'nmplol', name:'Nmplol'}, {id:'emiru', name:'Emiru'}]}
+};
+let CORE = [];
+const cleanMember = m => { const id = String(m?.id || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25); if (id.length < 2) return null; return {id, name:String(m.name || id).slice(0, 40), c:/^#[0-9a-f]{6}$/i.test(m.c || '') ? m.c : COLORS[hash(id) % COLORS.length], yt:String(m.yt || '').slice(0, 60), tt:String(m.tt || '').replace(/^@/, '').slice(0, 40), x:String(m.x || '').replace(/^@/, '').slice(0, 40)}; };
+function presetGroup(key){ const p = PRESETS[key]; return {id:key, name:p.name, preset:key, on:true, members:p.members.map(cleanMember)}; }
+function syncCore(){ const seen = new Set(); CORE = []; for (const g of (S.groups || []).filter(g => g.on)) for (const m of g.members) if (!seen.has(m.id)) { seen.add(m.id); CORE.push(m); } }
+const groupsOf = id => (S.groups || []).filter(g => g.on && g.members.some(m => m.id === id));
+const groupTag = id => { const g = groupsOf(id)[0]; return g ? `<span class="tagx">${esc(g.name.replace(/^The /, '').toUpperCase())}</span>` : ''; };
 const POPULAR = ['kaicenat','xqc','jynxzi','pokimane','shroud','tfue','summit1g','timthetatman','nickmercs','clix','bugha','sypherpk','lirik','hasanabi','ludwig','tarik','tenz','plaqueboymax','caseoh_','zackrawrr','emiru','valkyrae'];
 const COLORS = ['#2fb8ff','#ffb020','#19e3b1','#c77dff','#ff7ab6','#ff4655','#7bd88f','#ff8a3d'];
 const THEMES = {
@@ -565,7 +585,7 @@ const STARTER = () => [
   {id:'mc',name:'Minecraft',launcher:'lunar',appId:'',bg:'auto',color:'#2f9e44'}
 ];
 const defSettings = () => ({theme:'graphite',accent:'',bgImage:'',backdrop:'none',motion:'full',cardSize:'m',launchScreen:true,sounds:true,startTab:'home',fx3d:false,splash:true,showArchived:true,liveAlerts:true,alertFavs:false,closeToTray:false,autoClips:true,discord:true,discordId:'',onLaunch:'tray',gamePause:true,discordIdle:true,hotkey:'CommandOrControl+Alt+A',hotkeyAction:'show',startup:false,previewMuted:true,previewLen:30,autoplay:true,twitchId:'',twitchSecret:'',lunarPath:'%LOCALAPPDATA%\\Programs\\lunarclient\\Lunar Client.exe',riotPath:'C:\\Riot Games\\Riot Client\\RiotClientServices.exe',clipsFolder:''});
-const fresh = () => ({v:2,games:STARTER(),favs:['stableronaldo'],archived:[],extra:[],socials:{},clips:[],settings:defSettings(),view:'games',coreTab:'all',streamer:null,featured:'siege',featuredMode:'pick',avatars:{},playLog:{},profile:defProfile(),friends:[],recent:[],homeV:2,art:{},ytFollow:[],setupDone:false});
+const fresh = () => ({v:2,groups:[],pickedGroups:false,groupSel:'',games:STARTER(),favs:[],archived:[],extra:[],socials:{},clips:[],settings:defSettings(),view:'games',coreTab:'all',streamer:null,featured:'siege',featuredMode:'pick',avatars:{},playLog:{},profile:defProfile(),friends:[],recent:[],homeV:2,art:{},ytFollow:[],setupDone:false});
 const defProfile = () => ({name:'Mason', status:'Ready to play', fav:'', code:'AZ-' + Math.random().toString(36).slice(2, 8).toUpperCase(), av:{shape:'circle', bg:'#5b8cff', skin:'#f6d2b4', hair:'short', hairc:'#1f1a17', eyes:'dots', mouth:'smile', top:'hoodie', topc:'#2b2f36', hat:'headphones', extra:'none', move:'idle'}});
 let S = fresh();
 
@@ -583,6 +603,8 @@ function normalize(o){
   if (s.homeV < 2) { s.homeV = 2; Object.assign(s.settings, {theme:'graphite', accent:'', backdrop:'none', fx3d:false, discord:true}); s.games.forEach(g => { if (!g.bg || g.bg === 'anim') g.bg = 'auto'; }); }
   if (!s.art || typeof s.art !== 'object') s.art = {};
   if (!Array.isArray(s.ytFollow)) s.ytFollow = [];
+  if (!Array.isArray(s.groups)) { s.groups = [presetGroup('core')]; s.pickedGroups = true; }
+  s.groups = s.groups.filter(g => g && g.id && Array.isArray(g.members)).map(g => ({id:String(g.id).slice(0, 40), name:String(g.name || 'Tab').slice(0, 30), preset:g.preset || '', on:g.on !== false, members:g.members.map(cleanMember).filter(Boolean).slice(0, 40)}));
   if (s.profile) s.profile.av = cleanAv(s.profile.av);
   if (!s.profile || typeof s.profile !== 'object') s.profile = defProfile();
   s.clips = s.clips.filter(c => c && c.src && c.src.type !== 'blob');
@@ -614,7 +636,7 @@ const initials = n => (n.replace(/[^a-z0-9]/gi,'').slice(0,2) || '?').toUpperCas
 const hash = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
 function streamer(id){
   id = String(id || '').toLowerCase();
-  const base = CORE.find(c => c.id === id) || S.extra.find(e => e.id === id) || {id, name:id, c:COLORS[hash(id) % COLORS.length], yt:'', tt:'', x:''};
+  const base = CORE.find(c => c.id === id) || (S.groups || []).flatMap(g => g.members).find(m => m.id === id) || S.extra.find(e => e.id === id) || {id, name:id, c:COLORS[hash(id) % COLORS.length], yt:'', tt:'', x:''};
   const o = S.socials[id] || {};
   return {...base, core:CORE.some(c => c.id === id), yt:o.yt ?? base.yt ?? '', tt:o.tt ?? base.tt ?? '', x:o.x ?? base.x ?? ''};
 }
@@ -807,22 +829,29 @@ function hydrate(root = document){
 }
 
 /* =============== navigation =============== */
-const NAV = [['home','Home','home'],['games','Games','games'],['core','Core','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
+const NAV = [['home','Home','home'],['games','Games','games'],['core','Groups','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
 $('nav').innerHTML = NAV.map(([v, l, i]) => `<button data-v="${v}">${ic(i)}<span>${l}</span></button>`).join('');
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) { sfx('nav'); go(b.dataset.v); } };
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; sfx('nav'); if (b.dataset.g) { S.groupSel = b.dataset.g; S.coreTab = 'all'; go('core'); } else go(b.dataset.v); };
+function paintNavGroups(){
+  $('nav').querySelectorAll('.navSub').forEach(x => x.remove());
+  const on = (S.groups || []).filter(g => g.on), anchor = $('nav').querySelector('[data-v=core]'); if (!anchor) return;
+  anchor.insertAdjacentHTML('afterend', on.map(g => `<button class="navSub" data-g="${esc(g.id)}" data-v="core"><span>${esc(g.name)}</span></button>`).join(''));
+}
 $('logo1').innerHTML = LOGO('lg1'); $('logo2').innerHTML = LOGO('lg2'); $('spLogo').innerHTML = LOGO('lg3');
 $('sideFoot').textContent = D ? '' : 'Preview';
 const main = $('main');
 function go(v, opt = {}){
+  syncCore();
   if (v === 'streamer') { S.streamer = String(opt.id).toLowerCase(); S.prevView = S.view === 'streamer' ? S.prevView : S.view; S.recent = [S.streamer, ...S.recent.filter(x => x !== S.streamer)].slice(0, 8); }
   S.view = v; save();
   const navV = v === 'streamer' ? (CORE.some(c => c.id === S.streamer) ? 'core' : S.prevView || 'feed') : v;
-  $('nav').querySelectorAll('button').forEach(b => b.dataset.v === navV ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  paintNavGroups();
+  $('nav').querySelectorAll('button').forEach(b => (b.dataset.g ? b.dataset.g === curGroup()?.id && navV === 'core' : !b.classList.contains('navSub') && b.dataset.v === navV) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   (V[v] || V.games)(); hydrate(main); scrollTo(0, 0);
   if (motion()) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
   polish(main, true); if (isIdle()) setIdle();
 }
-function rerender(){ const y = scrollY; (V[S.view] || V.games)(); hydrate(main); polish(main, false); scrollTo(0, y); if (isIdle()) setIdle(); }
+function rerender(){ syncCore(); const y = scrollY; (V[S.view] || V.games)(); hydrate(main); polish(main, false); scrollTo(0, y); if (isIdle()) setIdle(); }
 function polish(root, fresh){
   const m = motion();
   root.querySelectorAll('.grid,.ppl,.newsGrid,.kpis').forEach(gr => { if (fresh && m) { gr.classList.add('stagger'); [...gr.children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14))); } else gr.classList.remove('stagger'); });
@@ -910,9 +939,9 @@ V.home = () => {
      <div class="row"><button class="btn-p bigplay" data-play="${esc(f.id)}">${ic('play', 1)} Play</button><button class="btn-g" style="color:#fff;border-color:rgb(255 255 255/.3)" data-gset="${esc(f.id)}">${ic('settings')} Settings</button></div></div></section>`
      : `<section class="empty homeHero">No games yet. <button class="btn-p" data-go="games">Add a game</button></section>`}
    <aside class="homeSide">
-     <section class="card hcard"><div class="hh"><h3>Core live now</h3><button class="btn-g" data-go="core">See all</button></div>
-       <div class="liveRow">${core.map(p => `<button class="liveAv" data-open="${esc(p.id)}" aria-label="${esc(p.name)}" style="--c:${esc(p.c)}">${avHTML(p)}<span class="tagx" data-live="${esc(p.id)}" hidden></span><small>${esc(p.name)}</small></button>`).join('')}</div>
-       <p class="hint" id="liveNote">${D ? 'Checking who is live…' : 'Live status shows here in the desktop app.'}</p></section>
+     <section class="card hcard"><div class="hh"><h3>${S.groups.filter(g => g.on).length === 1 ? esc(S.groups.find(g => g.on).name) + ' live now' : 'Live from your groups'}</h3><button class="btn-g" data-go="core">${core.length ? 'See all' : 'Add a group'}</button></div>
+       ${core.length ? '' : '<p class="hint" style="margin:0">Add a group like The Core, AMP or OTK, or make your own, and see who is live here.</p>'}<div class="liveRow">${core.slice(0, 9).map(p => `<button class="liveAv" data-open="${esc(p.id)}" aria-label="${esc(p.name)}" style="--c:${esc(p.c)}">${avHTML(p)}<span class="tagx" data-live="${esc(p.id)}" hidden></span><small>${esc(p.name)}</small></button>`).join('')}</div>
+       ${core.length ? `<p class="hint" id="liveNote">${D ? 'Checking who is live…' : 'Live status shows here in the desktop app.'}</p>` : ''}</section>
      <section class="card hcard"><div class="hh"><h3>This week</h3><button class="btn-g" data-go="stats">Stats</button></div>
        <div class="mini3"><div><b>${hrs(wk)}h</b><span>Played</span></div><div><b>${hrs(total)}h</b><span>All time</span></div><div><b>${top ? esc(top.name) : '–'}</b><span>Most played</span></div></div></section>
    </aside>
@@ -932,7 +961,7 @@ V.home = () => {
   bindPeople(main.querySelector('.ppl'));
   main.querySelectorAll('[data-hclip]').forEach(el => { const v = el.querySelector('video'); el.onmouseenter = () => v.play().catch(() => {}); el.onmouseleave = () => v.pause(); });
   main.querySelectorAll('[data-hcplay]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.hcplay); c.views = (c.views || 0) + 1; save(); mediaDialog(c.title, `<video src="${esc(mediaSrc(c.src))}" controls autoplay style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>`); });
-  if (D) Promise.all(core.map(p => liveInfo(p.id).catch(() => null))).then(r => { const n = r.filter(x => x?.live).length, el = $('liveNote'); if (!el) return; el.textContent = n ? `${n} live right now. Tap one to watch.` : 'Nobody from the Core is live right now.';
+  if (D) Promise.all(core.slice(0, 9).map(p => liveInfo(p.id).catch(() => null))).then(r => { const n = r.filter(x => x?.live).length, el = $('liveNote'); if (!el) return; el.textContent = n ? `${n} live right now. Tap one to watch.` : 'Nobody from your groups is live right now.';
     const row = main.querySelector('.liveRow'); if (row) core.forEach((p, i) => { if (r[i]?.live) { const b = row.querySelector(`[data-open="${p.id}"]`); b.classList.add('isLive'); row.prepend(b); } }); });
 };
 V.games = () => {
@@ -987,17 +1016,97 @@ function toggleArch(id){
   toast(`${p.name} archived.`, ['Undo', () => { S.archived = S.archived.filter(x => x !== id); if (wasFav) S.favs.push(id); save(); rerender(); }]);
 }
 
+const curGroup = () => { const on = (S.groups || []).filter(g => g.on); return on.find(g => g.id === S.groupSel) || on[0] || null; };
 V.core = () => {
+  const on = S.groups.filter(g => g.on), g = curGroup();
+  if (!g) {
+    main.innerHTML = `<div class="head"><div><h2>Groups</h2><p>Make tabs for the streamers you care about. Start from a popular group, build your own, or paste a code a friend sent.</p></div></div>
+      <div class="presetGrid">${Object.entries(PRESETS).map(([k, p]) => `<section class="card"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><button class="btn-p" data-addp="${k}">${ic('plus')} Add as a tab</button></section>`).join('')}
+      <section class="card"><h3>Your own tab</h3><p>Any streamers you like, with any name.</p><div class="row"><button class="btn-p" id="gNew">${ic('plus')} New tab</button><button class="btn-g" id="gImp">${ic('down')} Paste a code</button></div></section></div>`;
+    bindGroupButtons(); return;
+  }
   const tab = S.coreTab || 'all';
-  main.innerHTML = `<div class="head"><div><h2>The Core</h2><p>StableRonaldo, Adapt, JasonTheWeen, Lacy, Silky and Marlon. Pick a member for their stream, latest YouTube, TikTok and X.</p>${D ? '' : '<p class="note" style="margin-top:6px">Profile pictures load from Twitch in the desktop app. This preview page isn\'t allowed to reach Twitch.</p>'}</div></div>
+  main.innerHTML = `<div class="head"><div><h2>${esc(g.name)}</h2><p>${g.members.length ? `${g.members.length} streamer${g.members.length === 1 ? '' : 's'}. Pick one for their stream, latest YouTube, TikTok and X.` : 'No streamers in this tab yet.'}</p></div>
+     <div class="row"><button class="btn-g" id="gEdit">${ic('edit')} Edit</button><button class="btn-g" id="gShare">${ic('up')} Share</button><button class="btn-g" id="gNew">${ic('plus')} New tab</button></div></div>
+   ${on.length > 1 ? `<div class="gchips">${on.map(x => `<button class="chipb" data-gsel="${esc(x.id)}" aria-pressed="${x.id === g.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
    <div class="tabs" role="tablist"><button class="tab all" role="tab" aria-selected="${tab === 'all'}" data-tab="all">All</button>
-   ${CORE.map(c => { const p = streamer(c.id); return `<button class="tab" role="tab" aria-selected="${tab === p.id}" data-tab="${esc(p.id)}">${avHTML(p)}${esc(p.name)}</button>`; }).join('')}</div>
+   ${g.members.map(c => { const p = streamer(c.id); return `<button class="tab" role="tab" aria-selected="${tab === p.id}" data-tab="${esc(p.id)}">${avHTML(p)}${esc(p.name)}</button>`; }).join('')}</div>
    <div id="coreBody"></div>`;
   main.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.coreTab = b.dataset.tab; save(); blip(600); rerender(); });
+  main.querySelectorAll('[data-gsel]').forEach(b => b.onclick = () => { S.groupSel = b.dataset.gsel; S.coreTab = 'all'; save(); go('core'); });
   const body = $('coreBody');
-  if (tab === 'all') { body.innerHTML = `<div class="ppl">${CORE.map(c => personCard(streamer(c.id))).join('')}</div>`; bindPeople(body); }
+  if (tab === 'all' || !g.members.some(m => m.id === tab)) { body.innerHTML = g.members.length ? `<div class="ppl">${g.members.map(c => personCard(streamer(c.id))).join('')}</div>` : `<div class="empty">Tap Edit to add streamers to ${esc(g.name)}.</div>`; bindPeople(body); }
   else streamerPage(body, tab);
+  $('gEdit').onclick = () => groupDialog(g.id); $('gShare').onclick = () => shareGroup(g.id); bindGroupButtons();
 };
+function bindGroupButtons(root = main){
+  root.querySelectorAll('[data-addp]').forEach(b => b.onclick = () => addPreset(b.dataset.addp));
+  if (root.querySelector('#gNew')) root.querySelector('#gNew').onclick = () => groupDialog(null);
+  if (root.querySelector('#gImp')) root.querySelector('#gImp').onclick = importGroupDialog;
+}
+function afterGroups(){ syncCore(); save(); paintNavGroups(); if (S.view === 'core' || S.view === 'settings' || S.view === 'home') rerender(); }
+function addPreset(k){
+  const ex = S.groups.find(g => g.preset === k);
+  if (ex) ex.on = true; else S.groups.push(presetGroup(k));
+  S.groupSel = ex ? ex.id : k; S.coreTab = 'all'; afterGroups(); toast(`${PRESETS[k].name} added as a tab.`);
+}
+const groupCode = g => 'AZZARO-TAB-' + b64e({v:1, name:g.name, members:g.members.map(({id, name, yt, tt, x}) => ({id, name, yt, tt, x}))});
+function shareGroup(id){
+  const g = S.groups.find(x => x.id === id); if (!g) return; const code = groupCode(g);
+  openBox(`<div class="boxHead"><h3>Share ${esc(g.name)}</h3><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div><p class="hint">Send this code to a friend. They paste it in Groups or Settings, then Paste a code, and get the same tab.</p><textarea id="gcT" rows="4" spellcheck="false" readonly>${esc(code)}</textarea><p class="hint" id="gcM" role="status"></p><div class="end"><button class="btn-g" data-close>Close</button><button class="btn-p" id="gcCopy">${ic('link')} Copy</button></div>`, () => {
+    $('gcCopy').onclick = () => navigator.clipboard?.writeText(code).then(() => { $('gcM').textContent = 'Copied.'; }, () => { $('gcT').select(); $('gcM').textContent = 'Press Ctrl+C to copy.'; }); });
+}
+function importGroupDialog(){
+  openBox(`<div class="boxHead"><h3>Paste a tab code</h3><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div><p class="hint">Codes start with AZZARO-TAB-.</p><textarea id="giT" rows="4" spellcheck="false"></textarea><p class="hint" id="giM" role="status"></p><div class="end"><button class="btn-g" data-close>Cancel</button><button class="btn-p" id="giGo">Add tab</button></div>`, () => {
+    $('giGo').onclick = () => { try {
+      const raw = $('giT').value.trim(); if (!/^AZZARO-TAB-/i.test(raw)) throw 0;
+      const o = b64d(raw.replace(/^AZZARO-TAB-/i, '')); const members = (o.members || []).map(cleanMember).filter(Boolean).slice(0, 40);
+      if (!o.name || !members.length) throw 0;
+      const id = 'g' + Date.now().toString(36); S.groups.push({id, name:String(o.name).slice(0, 30), preset:'', on:true, members});
+      S.groupSel = id; S.coreTab = 'all'; S.pickedGroups = true; closeBox(); afterGroups(); go('core'); toast(`${String(o.name).slice(0, 30)} added with ${members.length} streamer${members.length === 1 ? '' : 's'}.`);
+    } catch (e) { $('giM').textContent = "That doesn't look like an AZZARO tab code."; } };
+  });
+}
+function groupDialog(id){
+  const g0 = id ? S.groups.find(x => x.id === id) : null;
+  const g = g0 ? JSON.parse(JSON.stringify(g0)) : {id:'g' + Date.now().toString(36), name:'', preset:'', on:true, members:[]};
+  const sugg = () => [...new Set([...S.favs, ...S.extra.map(e => e.id), ...POPULAR])].filter(x => !g.members.some(m => m.id === x)).slice(0, 12);
+  openBox(`<div class="boxHead"><h3>${g0 ? 'Edit tab' : 'New tab'}</h3><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div>
+    <label for="gnN">Tab name</label><input id="gnN" maxlength="30" value="${esc(g.name)}" placeholder="Like My squad or Valorant pros">
+    <label for="gnA">Add a streamer</label><div class="row" style="flex-wrap:nowrap"><input id="gnA" placeholder="Twitch name, like kaicenat" autocomplete="off" spellcheck="false"><button class="btn-g" id="gnAdd">${ic('plus')} Add</button></div>
+    <div class="opts" id="gnSug" style="margin-top:8px"></div>
+    <label>In this tab</label><div class="list" id="gnList"></div>
+    <p class="hint" id="gnM" role="status"></p>
+    <div class="end">${g0 ? '<button class="btn-g btn-d" id="gnDel" style="margin-right:auto">Delete tab</button>' : ''}<button class="btn-g" data-close>Cancel</button><button class="btn-p" id="gnSave">Save</button></div>`, () => {
+    const paint = () => {
+      $('gnList').innerHTML = g.members.length ? g.members.map(m => `<div class="li">${avHTML(streamer(m.id))}<b>${esc(m.name)}</b><span class="hint" style="margin:0">twitch.tv/${esc(m.id)}</span><button class="btn-g btn-i" data-gnrm="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">${ic('x')}</button></div>`).join('') : '<p class="hint">No streamers yet. Add some above.</p>';
+      $('gnSug').innerHTML = sugg().map(x => `<button class="chipb" data-gnadd="${esc(x)}">${ic('plus')} ${esc(streamer(x).name)}</button>`).join('');
+      hydrate($('gnList'));
+      document.querySelectorAll('[data-gnrm]').forEach(b => b.onclick = () => { g.members = g.members.filter(m => m.id !== b.dataset.gnrm); paint(); });
+      document.querySelectorAll('[data-gnadd]').forEach(b => b.onclick = () => add(b.dataset.gnadd));
+    };
+    const add = raw => { const id = String(raw || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?twitch\.tv\//, '').replace(/^@/, '').split(/[/?#]/)[0];
+      if (!/^[a-z0-9_]{2,25}$/.test(id)) { $('gnM').textContent = 'Type a Twitch name, like kaicenat.'; return; }
+      if (g.members.some(m => m.id === id)) { $('gnM').textContent = 'Already in this tab.'; return; }
+      if (g.members.length >= 40) { $('gnM').textContent = 'A tab holds up to 40 streamers.'; return; }
+      const p = streamer(id); g.members.push(cleanMember({id, name:p.name, c:p.c, yt:p.yt, tt:p.tt, x:p.x})); $('gnA').value = ''; $('gnM').textContent = ''; paint(); };
+    $('gnAdd').onclick = () => add($('gnA').value); $('gnA').onkeydown = e => { if (e.key === 'Enter') add($('gnA').value); };
+    $('gnSave').onclick = () => { g.name = $('gnN').value.trim().slice(0, 30); if (!g.name) { $('gnM').textContent = 'Give the tab a name.'; return; }
+      if (g0) Object.assign(g0, g); else S.groups.push(g); S.groupSel = g.id; S.pickedGroups = true; closeBox(); afterGroups(); if (S.view !== 'core') go('core'); toast(`${g.name} saved.`); };
+    if ($('gnDel')) $('gnDel').onclick = () => { const i = S.groups.indexOf(g0); S.groups.splice(i, 1); closeBox(); afterGroups(); toast(`${g0.name} deleted.`, ['Undo', () => { S.groups.splice(i, 0, g0); afterGroups(); }]); };
+    paint();
+  });
+}
+function groupPicker(done){
+  const pick = new Set();
+  openBox(`<div class="boxHead"><h3>Who do you watch?</h3></div><p class="hint">Pick the groups you want as tabs. You can change this any time in Settings, and make your own tabs too.</p>
+    <div class="list" id="gpL">${Object.entries(PRESETS).map(([k, p]) => `<button class="li gpRow" data-gp="${k}" aria-pressed="false" style="justify-content:flex-start;height:auto;min-height:56px;text-align:left"><span class="gpBox">${ic('check')}</span><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><small class="hint" style="display:block;margin:0">${esc(p.blurb)}</small></div></button>`).join('')}</div>
+    <div class="end"><button class="btn-g" id="gpNone">None for now</button><button class="btn-p" id="gpGo">Continue</button></div>`, () => {
+    document.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => { const k = b.dataset.gp; pick.has(k) ? pick.delete(k) : pick.add(k); b.setAttribute('aria-pressed', String(pick.has(k))); });
+    const fin = () => { for (const k of pick) if (!S.groups.some(g => g.preset === k)) S.groups.push(presetGroup(k)); S.pickedGroups = true; closeBox(); afterGroups(); if (done) done(); };
+    $('gpGo').onclick = fin; $('gpNone').onclick = () => { pick.clear(); fin(); };
+  });
+}
 V.streamer = () => { main.innerHTML = `<div class="row" style="margin-bottom:16px"><button class="btn-g" id="back">Back</button></div><div id="sBody"></div>`; $('back').onclick = () => go(S.prevView || 'feed'); streamerPage($('sBody'), S.streamer); };
 
 function streamerPage(root, id){
@@ -1008,7 +1117,7 @@ function streamerPage(root, id){
   }
   const fav = isFav(id);
   root.innerHTML = `<section class="hero" style="--c:${esc(p.c)}">${avHTML(p, 'xl')}
-    <div class="heroTxt"><div class="row"><span class="tagx" data-live="${esc(p.id)}"${D ? '' : ' hidden'}>OFFLINE</span>${p.core ? '<span class="tagx">CORE</span>' : ''}</div>
+    <div class="heroTxt"><div class="row"><span class="tagx" data-live="${esc(p.id)}"${D ? '' : ' hidden'}>OFFLINE</span>${groupTag(p.id)}</div>
       <h2>${esc(p.name)}</h2><p data-ltitle="${esc(p.id)}">twitch.tv/${esc(p.id)}</p>
       <div class="heroAct"><button class="btn-p" id="hWatch">${ic('play', 1)} Watch</button><button id="hPrev">${ic('eye')} Preview</button>
       <button id="hMini">${ic('mini')} Mini player</button><button class="star${fav ? ' on' : ''}" id="hFav" aria-pressed="${fav}">${ic('star')} ${fav ? 'Favorited' : 'Favorite'}</button>
@@ -1103,7 +1212,7 @@ async function feedSearch(v){
     if (tok !== feedTok || !box.isConnected) return;
     const ids = new Set(loc.map(p => p.id));
     const ppl = [...loc.map(p => ({p})), ...tw.filter(r => !ids.has(r.id)).map(r => ({p:{...streamer(r.id), name:r.name}, r}))].slice(0, 8);
-    const row = ({p, r}) => `<div class="resRow">${r && okPic(r.pic) ? `<img class="ytPic" alt="" src="${esc(r.pic)}">` : avHTML(p)}<div><b>${esc(p.name)}</b><small>${r?.live ? 'Live now' + (r.game ? ' · ' + esc(r.game) : '') : 'twitch.tv/' + esc(p.id)}</small></div>${r?.live ? '<span class="tagx live">LIVE</span>' : p.core ? '<span class="tagx">CORE</span>' : ''}<button class="btn-g" data-fopen="${esc(p.id)}" data-fname="${esc(p.name)}">Open</button></div>`;
+    const row = ({p, r}) => `<div class="resRow">${r && okPic(r.pic) ? `<img class="ytPic" alt="" src="${esc(r.pic)}">` : avHTML(p)}<div><b>${esc(p.name)}</b><small>${r?.live ? 'Live now' + (r.game ? ' · ' + esc(r.game) : '') : 'twitch.tv/' + esc(p.id)}</small></div>${r?.live ? '<span class="tagx live">LIVE</span>' : p.core ? groupTag(p.id) : ''}<button class="btn-g" data-fopen="${esc(p.id)}" data-fname="${esc(p.name)}">Open</button></div>`;
     const chan = c => { const on = S.ytFollow.some(y => y.id === c.id); return `<div class="resRow">${c.pic ? `<img class="ytPic" alt="" src="${esc(c.pic)}">` : `<span class="av" style="--c:${COLORS[hash(c.id) % COLORS.length]}"><b>${esc(initials(c.name))}</b></span>`}<div><b>${esc(c.name)}</b><small>${esc(c.subs || 'YouTube channel')}</small></div><button class="${on ? 'btn-g' : 'btn-p'}" data-yfol="${esc(c.id)}" data-yname="${esc(c.name)}" data-ypic="${esc(c.pic || '')}" aria-pressed="${on}">${on ? 'Following' : 'Follow'}</button></div>`; };
     const vid = x => `<button class="vid" data-yvid="${esc(x.id)}" data-yt="${esc(x.title)}"><div class="screen" style="border-radius:0"><img alt="" src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg">${x.len ? `<span class="chip" style="left:auto;right:8px;top:auto;bottom:8px">${esc(x.len)}</span>` : ''}</div><div class="yt"><b>${esc(x.title)}</b><span>${esc([x.channel, x.views, x.when].filter(Boolean).join(' · '))}</span></div></button>`;
     box.innerHTML = `<div class="sec"><h3>Streamers</h3></div>${ppl.length ? `<div class="resList">${ppl.map(row).join('')}</div>` : `<p class="hint">${busy ? 'Searching…' : 'No streamers match.'}</p>`}
@@ -1244,6 +1353,11 @@ V.settings = () => {
      ${sw('splash', 'Startup animation', 'The AZZARO logo when the app opens')}
      <div class="sw"><span>Open AZZARO on</span><select data-sel="startTab">${NAV.filter(n => n[0] !== 'settings').map(([v, l]) => `<option value="${v}" ${s.startTab === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
    </section>
+   <section class="card"><h3>Tabs</h3><p>Streamer groups you see as tabs under Groups.</p>
+     ${S.groups.map(g => `<div class="sw"><span>${esc(g.name)}<small>${g.members.length} streamer${g.members.length === 1 ? '' : 's'}</small></span><div class="row"><button class="btn-g btn-i" data-gedit="${esc(g.id)}" aria-label="Edit ${esc(g.name)}">${ic('edit')}</button><button class="btn-g btn-i" data-gshare="${esc(g.id)}" aria-label="Share ${esc(g.name)}">${ic('up')}</button><input type="checkbox" data-gon="${esc(g.id)}" ${g.on ? 'checked' : ''} aria-label="Show ${esc(g.name)} as a tab"></div></div>`).join('')}
+     ${Object.entries(PRESETS).filter(([k]) => !S.groups.some(g => g.preset === k)).map(([k, p]) => `<div class="sw"><span>${esc(p.name)}<small>${esc(p.blurb)}</small></span><button class="btn-g" data-addp="${k}">${ic('plus')} Add</button></div>`).join('')}
+     <div class="row" style="margin-top:12px"><button class="btn-p" id="gNew">${ic('plus')} New tab</button><button class="btn-g" id="gImp">${ic('down')} Paste a code</button></div>
+   </section>
    <section class="card"><h3>Streamers</h3><p>Previews, search and your archive.</p>
      ${sw('previewMuted', 'Start previews muted')}
      ${sw('autoplay', 'Autoplay live streams on streamer pages')}
@@ -1276,7 +1390,7 @@ V.settings = () => {
      </details>
    </section>
    <section class="card"><h3>Live alerts</h3><p>Get a pop-up the moment someone goes live.</p>
-     ${sw('liveAlerts', 'Alert me when a Core member goes live', 'Checks every 2 minutes while AZZARO is open')}
+     ${sw('liveAlerts', 'Alert me when someone in my tabs goes live', 'Checks every 2 minutes while AZZARO is open')}
      ${sw('alertFavs', 'Also alert me for my Favorites')}
      ${sw('closeToTray', 'Keep AZZARO running when I close it', 'It waits by the clock so alerts keep coming. Right-click its icon to quit.')}
    </section>
@@ -1322,6 +1436,10 @@ V.settings = () => {
   if ($('twOut')) $('twOut').onclick = async () => { await D.twitchLogout(); TWC = {connected:false}; mem.clear(); rerender(); toast('Twitch disconnected on this PC.'); };
   if ($('twFollows')) $('twFollows').onclick = importFollows;
   if ($('sSetup')) $('sSetup').onclick = setupWizard;
+  bindGroupButtons();
+  main.querySelectorAll('[data-gon]').forEach(i => i.onchange = () => { const g = S.groups.find(x => x.id === i.dataset.gon); g.on = i.checked; afterGroups(); });
+  main.querySelectorAll('[data-gedit]').forEach(b => b.onclick = () => groupDialog(b.dataset.gedit));
+  main.querySelectorAll('[data-gshare]').forEach(b => b.onclick = () => shareGroup(b.dataset.gshare));
   $('hkIn').onkeydown = e => { e.preventDefault(); const a = accelFrom(e); if (!a) { $('hkIn').value = 'Hold Ctrl or Alt, then a key'; return; } s.hotkey = a; $('hkIn').value = prettyAccel(a); save(); applyHotkey().then(r => { if (r.ok) toast(`Hotkey set to ${prettyAccel(a)}.`); }); };
   $('hkIn').onblur = () => { $('hkIn').value = prettyAccel(s.hotkey); };
   $('hkOff').onclick = () => { s.hotkey = ''; $('hkIn').value = 'Off'; save(); applyHotkey(); };
@@ -1824,8 +1942,8 @@ $('lClose').onclick = closeLaunch;
 /* =============== one search for everything =============== */
 const q = $('q'), sug = $('sug'), ghost = $('ghost');
 let sel = -1, items = [], qTok = 0, remote = {tw:[], yt:[]};
-const PAGES = [['home','Home','home'],['games','Games','games'],['core','Core','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
-const SET_INDEX = [['Look','Theme, accent color, background, card size'],['Motion and sound','Animations, sounds, splash screen'],['Streamers','Archived streamers, stream previews'],['Games','Scan my PC, run setup again, Lunar Client, Riot Client, top game'],['Twitch','Connect Twitch, add the channels I follow'],['Live alerts','Go-live pop-ups, keep running by the clock'],['Discord','Show my game on Discord'],['Shortcuts and startup','Hotkey, start with Windows'],['Clips','Medal folder, add new clips by themselves'],['Your data','Share games, import games, reset']];
+const PAGES = [['home','Home','home'],['games','Games','games'],['core','Groups','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
+const SET_INDEX = [['Tabs','Streamer groups, The Core, AMP, OTK, new tab, paste a code'],['Look','Theme, accent color, background, card size'],['Motion and sound','Animations, sounds, splash screen'],['Streamers','Archived streamers, stream previews'],['Games','Scan my PC, run setup again, Lunar Client, Riot Client, top game'],['Twitch','Connect Twitch, add the channels I follow'],['Live alerts','Go-live pop-ups, keep running by the clock'],['Discord','Show my game on Discord'],['Shortcuts and startup','Hotkey, start with Windows'],['Clips','Medal folder, add new clips by themselves'],['Your data','Share games, import games, reset']];
 const mScore = (text, n) => { const t = String(text || '').toLowerCase(), i = t.indexOf(n); return i < 0 ? 99 : i === 0 ? 0 : /[\s\-_:.]/.test(t[i - 1]) ? 1 : 2 + i / 100; };
 function streamerMatches(n, max = 7){
   const pool = new Map();
@@ -1857,7 +1975,7 @@ function sgLead(it){
 }
 function sgTail(it){
   if (it.k === 'game') return `<button class="sgPlay" data-sgplay="${esc(it.id)}" tabindex="-1">${ic('play', 1)} Play</button>`;
-  if (it.k === 'streamer') { const p = it.p || streamer(it.id); return isArch(it.id) ? '<span class="tagx">Archived</span>' : it.r?.live ? '<span class="tagx live">LIVE</span>' : p.core ? '<span class="tagx">CORE</span>' : isFav(it.id) ? '<span class="tagx">Favorite</span>' : ''; }
+  if (it.k === 'streamer') { const p = it.p || streamer(it.id); return isArch(it.id) ? '<span class="tagx">Archived</span>' : it.r?.live ? '<span class="tagx live">LIVE</span>' : p.core ? groupTag(it.id) : isFav(it.id) ? '<span class="tagx">Favorite</span>' : ''; }
   return '';
 }
 function renderSug(v){
@@ -2004,19 +2122,21 @@ async function checkLive(first){
 /* =============== boot =============== */
 async function start(data){
   S = data && Array.isArray(data.games) ? normalize(data) : await load();
+  syncCore();
   applyTheme();
   if (D) { try { BUILTIN = Object.assign(BUILTIN, await D.builtins()); TWC = await D.twitchStatus(); if (D.fb) ACC = await D.fb.status(); } catch (e) {} }
   const sp = $('splash'); if (!set().splash || !motion()) sp.remove(); else setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 450); }, 900);
   const v = S.view === 'streamer' && S.streamer ? 'streamer' : (S.settings.startTab || 'home');
   go(V[v] ? v : 'home', {id:S.streamer});
-  requestAnimationFrame(loop); setIdle(); setInterval(() => { if (isIdle() !== document.body.classList.contains('idle')) setIdle(); }, 2000);
+  requestAnimationFrame(loop); setIdle();
+  if (!S.pickedGroups) setTimeout(() => groupPicker(() => { if (D && !S.setupDone) setupWizard(); }), set().splash && motion() ? 1200 : 300); setInterval(() => { if (isIdle() !== document.body.classList.contains('idle')) setIdle(); }, 2000);
   if (D) {
     D.onOpenStreamer?.(id => go('streamer', {id}));
     D.onClipAdded?.(f => { if (!set().autoClips) return; if (addClipFile(f)) { save(); toast(`New clip from Medal: ${String(f.name).replace(/\.[^.]+$/, '')}`); if (S.view === 'clips') rerender(); } });
     D.onPlayTick?.(({ids, sec}) => { let ch = false; const was = [...playing].join(); const day = dayKey(); for (const g of S.games) { if (ids.includes(g.id)) { g.playtime = (g.playtime || 0) + sec; g.lastPlayed = Date.now(); (S.playLog[day] ||= {})[g.id] = (S.playLog[day][g.id] || 0) + sec; if (!playing.has(g.id)) { g.sessions = (g.sessions || 0) + 1; playing.add(g.id); playSince[g.id] = Date.now() - sec * 1000; } ch = true; } else if (playing.delete(g.id)) ch = true; } if (ch) { save(); updatePlayLabels(); } if (S.view === 'squad' && $('np')) { const n = $('np'); n.outerHTML = nowPlayingHTML(); bindNowPlaying(); } if ([...playing].join() !== was) { discordSet.since = Date.now(); discordSet(S.games.find(g => playing.has(g.id)) || null); presenceTick(); } if (!was && playing.size) gameModeOn(S.games.find(g => playing.has(g.id)), false); else if (was && !playing.size) gameModeOff(); });
     D.onHotkey?.(() => { const a = set().hotkeyAction || 'show'; if (a.startsWith('game:')) { const g = S.games.find(x => x.id === a.slice(5)); if (g) { if (needsSetup(g)) { D.showWindow(); toast(`${g.name} needs setup first.`); } else D.launch({launcher:g.launcher, appId:g.appId, args:g.args, lunarPath:set().lunarPath, riotPath:set().riotPath}).then(r => { if (r.ok) { g.lastPlayed = Date.now(); save(); } else { D.showWindow(); toast(`Couldn't start ${g.name}: ${r.error}`); } }); return; } } D.showWindow(); });
     applyHotkey(); discordSet(null);
-    if (!S.setupDone) setTimeout(setupWizard, set().splash && motion() ? 1300 : 300);
+    if (S.pickedGroups && !S.setupDone) setTimeout(setupWizard, set().splash && motion() ? 1300 : 300);
     D.onUpdateReady?.(({version}) => { const f = $('sideFoot'); if (f) { f.innerHTML = `<button class="btn-p" id="upGo" style="width:100%">${ic('down')} Update ready, restart</button>`; $('upGo').onclick = () => D.installUpdate(); }
       if (!GAME.on) toast(`AZZARO ${version} is ready. Restart to update.`, ['Restart', () => D.installUpdate()]); });
     const upTick = () => { if (!GAME.on && !playing.size) D.checkUpdates?.(); setTimeout(upTick, 6 * 36e5); }; setTimeout(upTick, 8000);

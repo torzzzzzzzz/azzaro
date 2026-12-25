@@ -14,7 +14,8 @@ AZZARO updates itself: when a new release is out, it downloads in the background
 
 - **Games**: Play buttons that start games through their own launchers (Epic, Steam, Ubisoft Connect, Lunar Client, Battle.net, EA app, Riot Client or any .exe). Official game art loads from the store on your PC. Your own clip or picture can replace it per game. First-run setup finds your installed games by itself.
 - **Game mode**: when you press Play, AZZARO hides to the tray and pauses everything, so your FPS stays where it should be.
-- **Streamers**: the Core tab, Favorites, Archive, live status, stream previews, a mini player, and the newest YouTube videos, TikToks and X posts.
+- **Your own tabs**: start from groups like The Core, AMP or OTK, build your own tab of any streamers, and share it with a code.
+- **Streamers**: Favorites, Archive, live status, stream previews, a mini player, and the newest YouTube videos, TikToks and X posts.
 - **Search everything** (Ctrl + K): games, streamers, clips, YouTube videos and settings.
 - **Clips**: connects to your Medal folder and adds new clips by themselves, with clip of the week.
 - **Squad**: animated avatars, free AZZARO accounts, finding friends by name, and seeing who's online and what they're playing.
