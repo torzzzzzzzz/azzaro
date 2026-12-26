@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('azz', {
   onUpdateNone: on('update-none'),
   logError: t => ipcRenderer.invoke('logError', String(t || '').slice(0, 4000)),
   openErrorLog: () => ipcRenderer.invoke('openErrorLog'),
+  medalEvents: (names, fresh) => ipcRenderer.invoke('medal:events', (names || []).slice(0, 2000).map(String), !!fresh),
   fb: {
     signUp: o => ipcRenderer.invoke('fb:signUp', o), signIn: o => ipcRenderer.invoke('fb:signIn', o), signOut: () => ipcRenderer.invoke('fb:signOut'),
     status: () => ipcRenderer.invoke('fb:status'), reset: e => ipcRenderer.invoke('fb:reset', e), saveProfile: p => ipcRenderer.invoke('fb:saveProfile', p),

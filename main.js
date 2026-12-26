@@ -182,6 +182,96 @@ function medalConfigured() {
   const best = [...setDirs.entries()].filter(([d]) => /medal|clip|capture/i.test(d)).sort((a, b) => b[1] - a[1])[0];
   return best ? best[0] : '';
 }
+/* ---------- 4.4.2: kill events that Medal saved ----------
+   Medal's auto clipping marks kills for some games (Fortnite and Valorant kills, Rocket League goals with its plugin;
+   Rainbow Six Siege isn't supported by Medal). Medal keeps its library in %APPDATA%\Medal (medal-<id>.db and "store").
+   Its layout isn't documented, so this reads it carefully: a copy of each file, read-only, looking only for rows or
+   objects that name one of your clip files and carry event times. Nothing is changed and nothing leaves the PC. */
+const EV_WORD = /kill|elim|goal|save|demol|ace\b|\b[2-5]k\b|victory|multi|double|triple|quadra|penta|headshot|knife|clutch|assist|shot/i;
+const EV_BAD = /death|died|got.?elim|own.?goal|slain_by|killed_by|eliminated_by|knocked_by/i;
+const TIME_KEY = /^(t|at|time|times?tamp|ts|offset|offsetms|offset_ms|start|starttime|start_time|startms|seconds|secs|position|pos|ms|time_ms|timems|clipoffset|clip_offset|eventtime|event_time|videotime|video_time)$/i;
+const TYPE_KEY = /^(type|name|event|eventtype|event_type|eventname|event_name|kind|trigger|triggertype|trigger_type|label|title|tag|id)$/i;
+function medalFiles() {
+  const roots = [process.env.APPDATA && path.join(process.env.APPDATA, 'Medal'), process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Medal')].filter(Boolean), out = [];
+  const walk = (d, depth) => { let l = []; try { l = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of l) { const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (depth < 3 && !/^(cache|code cache|gpucache|dawncache|crashpad|blob_storage|session storage|shared dictionary|service worker|recorder|bin|app-[\d.]+|thumbnails?|editor|logs?)$/i.test(e.name)) walk(p, depth + 1); }
+      else { try { const st = fs.statSync(p); out.push({ p, rel: path.relative(path.dirname(roots[0] || d), p), size: st.size }); } catch {} } } };
+  roots.forEach(r => walk(r, 0)); return out;
+}
+function kindOf(p) { try { const fd = fs.openSync(p, 'r'), b = Buffer.alloc(16); fs.readSync(fd, b, 0, 16, 0); fs.closeSync(fd); const h = b.toString('latin1');
+  if (h.startsWith('SQLite format 3')) return 'sqlite'; if (/^\s*[\[{]/.test(h)) return 'json'; if (/\.ldb$|\.log$/i.test(p) && /MANIFEST|CURRENT/.test(path.basename(p)) === false) return 'leveldb-or-log'; return 'other'; } catch { return 'unreadable'; } }
+// walks any parsed JSON value and pulls out event-looking objects: a time and a kill-ish name
+function eventsIn(v, out, depth = 0) {
+  if (!v || depth > 8 || out.length > 200) return out;
+  if (Array.isArray(v)) { for (const x of v) eventsIn(x, out, depth + 1); return out; }
+  if (typeof v !== 'object') return out;
+  const keys = Object.keys(v); let tk = null, tv = null, name = '';
+  for (const k of keys) { const x = v[k]; if (tk === null && TIME_KEY.test(k) && typeof x === 'number' && isFinite(x)) { tk = k; tv = x; } if (!name && TYPE_KEY.test(k) && typeof x === 'string' && x.length < 80) name = x; }
+  if (tk !== null && name && EV_WORD.test(name + ' ' + keys.join(' ')) && !EV_BAD.test(name)) out.push({ key: tk, value: tv, name: name.slice(0, 40) });
+  for (const k of keys) if (typeof v[k] === 'object') eventsIn(v[k], out, depth + 1);
+  return out;
+}
+const tryJSON = t => { if (typeof t !== 'string' || t.length < 2 || t.length > 2e6 || !/^\s*[\[{]/.test(t)) return null; try { return JSON.parse(t); } catch { return null; } };
+function medalScan(names) {
+  const want = new Map(); for (const n of names || []) { const b = String(n).toLowerCase(); if (b.length > 4) want.set(b, n); }
+  const report = { found: false, files: [], sqlite: [], json: [], notes: [] }, events = {};
+  const add = (clipBase, evs) => { const k = want.get(clipBase); if (!k || !evs.length) return; (events[k] ||= []).push(...evs.slice(0, 40)); };
+  const nameIn = t => { if (typeof t !== 'string' || t.length < 5 || !/\.(mp4|mkv|mov|webm|m4v)/i.test(t)) return null; for (const m of t.matchAll(/([^\\/"'<>|:*?\r\n]+\.(?:mp4|mkv|mov|webm|m4v))/gi)) { const b = m[1].trim().toLowerCase(); if (want.has(b)) return b; } return null; };
+  let files = []; try { files = medalFiles(); } catch {}
+  report.found = files.length > 0;
+  let DatabaseSync = null; try { ({ DatabaseSync } = require('node:sqlite')); } catch { report.notes.push('This AZZARO can\'t open SQLite files.'); }
+  for (const f of files.slice(0, 400)) {
+    const kind = kindOf(f.p); report.files.push({ file: f.rel, size: f.size, kind });
+    if (kind === 'sqlite' && DatabaseSync && f.size < 1.5e9) {
+      const tmp = path.join(os.tmpdir(), 'azzaro-medal-' + process.pid + '-' + path.basename(f.p));
+      try {
+        fs.copyFileSync(f.p, tmp); for (const x of ['-wal', '-shm']) { try { fs.copyFileSync(f.p + x, tmp + x); } catch {} }
+        const db = new DatabaseSync(tmp, { readOnly: true }), info = { file: f.rel, tables: [] };
+        const tables = db.prepare("select name from sqlite_master where type='table'").all().map(r => r.name).filter(n => !/^sqlite_/.test(n));
+        const idToClip = new Map(), evRows = [];
+        for (const t of tables.slice(0, 80)) {
+          let cols = []; try { cols = db.prepare(`pragma table_info("${t.replace(/"/g, '""')}")`).all().map(c => c.name); } catch { continue; }
+          let rows = 0; try { rows = db.prepare(`select count(*) n from "${t.replace(/"/g, '""')}"`).get().n; } catch {}
+          info.tables.push({ name: t, columns: cols.slice(0, 40), rows });
+          if (!rows || rows > 300000) continue;
+          const it = db.prepare(`select * from "${t.replace(/"/g, '""')}" limit 60000`).iterate();
+          for (const row of it) {
+            let clip = null; for (const c of cols) { clip = nameIn(row[c]); if (clip) break; }
+            const evs = []; for (const c of cols) { const j = tryJSON(row[c]); if (j) eventsIn(j, evs); }
+            if (clip) { for (const c of cols) if (/(^|_)(id|uuid|contentid|clipid|content_id|clip_id|localid|local_id)$/i.test(c) && row[c] != null) idToClip.set(String(row[c]), clip); if (evs.length) add(clip, evs); }
+            else { // a row that is itself one event, pointing at a clip by id
+              let tk = null, tv = null, nm = ''; for (const c of cols) { const x = row[c]; if (tk === null && TIME_KEY.test(c) && typeof x === 'number') { tk = c; tv = x; } if (!nm && TYPE_KEY.test(c) && typeof x === 'string' && x.length < 80) nm = x; }
+              if (tk && nm && EV_WORD.test(nm) && !EV_BAD.test(nm)) evRows.push({ ids: cols.filter(c => /id$/i.test(c)).map(c => String(row[c])), ev: { key: tk, value: tv, name: nm.slice(0, 40) } });
+              else if (evs.length) for (const c of cols) if (/id$/i.test(c) && row[c] != null) evRows.push({ ids: [String(row[c])], evs });
+            }
+          }
+        }
+        for (const r of evRows) { const clip = r.ids.map(i => idToClip.get(i)).find(Boolean); if (clip) add(clip, r.ev ? [r.ev] : r.evs); }
+        db.close(); report.sqlite.push(info);
+      } catch (e) { report.notes.push(`${f.rel}: ${String(e && e.message || e).slice(0, 120)}`); }
+      for (const x of ['', '-wal', '-shm']) { try { fs.unlinkSync(tmp + x); } catch {} }
+    } else if (kind === 'json' && f.size < 60e6) {
+      try { const j = JSON.parse(fs.readFileSync(f.p, 'utf8')); report.json.push({ file: f.rel, keys: j && typeof j === 'object' ? Object.keys(j).slice(0, 30) : [] });
+        const walk = (v, d) => { if (!v || typeof v !== 'object' || d > 7) return; const vals = Array.isArray(v) ? v : Object.values(v);
+          if (!Array.isArray(v)) { let clip = null; for (const x of vals) { if (typeof x === 'string') { clip = nameIn(x); if (clip) break; } } if (clip) { const evs = eventsIn(v, []); if (evs.length) { add(clip, evs); return; } } }
+          for (const x of vals) if (x && typeof x === 'object') walk(x, d + 1); };
+        walk(j, 0);
+      } catch (e) { report.notes.push(`${f.rel}: not plain JSON`); }
+    }
+  }
+  report.clipsWithEvents = Object.keys(events).length;
+  return { report, events };
+}
+let medalCache = null;
+ipcMain.handle('medal:events', (_e, names, fresh) => {
+  if (process.platform !== 'win32' && !process.env.AZZARO_MEDAL_TEST) return { report: { found: false, files: [], sqlite: [], json: [], notes: ['Only on Windows'] }, events: {} };
+  const key = JSON.stringify(names || []);
+  if (!fresh && medalCache && medalCache.key === key && Date.now() - medalCache.at < 10 * 60e3) return medalCache.val;
+  let val; try { val = medalScan(names); } catch (e) { val = { report: { found: false, files: [], sqlite: [], json: [], notes: [String(e && e.message || e).slice(0, 200)] }, events: {} }; }
+  medalCache = { key, at: Date.now(), val }; return val;
+});
+
 ipcMain.handle('medalConfigured', () => { try { return medalConfigured(); } catch { return ''; } });
 ipcMain.handle('detectMedal', () => {
   const h = os.homedir(), v = path.join(h, 'Videos');

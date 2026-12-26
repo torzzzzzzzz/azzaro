@@ -659,7 +659,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.4.1';
+const VERSION = '4.4.2';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2347,7 +2347,22 @@ async function clipMoments(c){
   let m; try { const fi = await D.fileInfo(p); if (fi && fi.size > 6e8) throw new Error('too big to read the sound'); m = findMoments(await Promise.race([decodeFile(D.mediaUrl(p)), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 45000))])); } catch (e) { const dur = await videoDuration(p).catch(() => 20); m = {dur, shots:[], peaks:[{t:dur * .75, s:0}], noAudio:true}; }
   momentCache.set(p, m); return withFixes(p, m);
 }
-function withFixes(p, m){ const f = KILL_FIX.get(p); if (!f || !f.length) return m; const big = Math.max(1, ...m.peaks.map(x => x.s)) * 3; return {...m, peaks:[...f.map(t => ({t, s:big, fixed:true})), ...m.peaks.filter(x => !f.some(t => Math.abs(t - x.t) < 2))]}; }
+// 4.4.2: kill events that Medal saved for a clip (Fortnite, Valorant, Rocket League goals), by file name
+let MEDAL_EV = null, MEDAL_REPORT = null, medalAt = 0;
+const baseOf = p => String(p || '').split(/[\\/]/).pop();
+async function loadMedalEvents(fresh){
+  if (!D || !D.medalEvents) return {}; if (MEDAL_EV && !fresh && Date.now() - medalAt < 6e5) return MEDAL_EV;
+  try { const r = await D.medalEvents([...new Set(S.clips.map(c => baseOf(clipPath(c))).filter(Boolean))], fresh); MEDAL_EV = r.events || {}; MEDAL_REPORT = r.report || null; medalAt = Date.now(); } catch (e) { MEDAL_EV = {}; }
+  return MEDAL_EV;
+}
+function medalKills(p, dur){
+  const ev = MEDAL_EV && (MEDAL_EV[baseOf(p)] || Object.entries(MEDAL_EV).find(([k]) => k.toLowerCase() === baseOf(p).toLowerCase())?.[1]); if (!ev || !ev.length) return [];
+  const out = []; for (const e of ev) { let t = +e.value; if (!isFinite(t) || t > 1e9) continue; if (/ms/i.test(e.key) || (dur && t > dur + 2 && t / 1000 <= dur + 2)) t /= 1000; if (t >= 0 && (!dur || t <= dur + .5)) out.push({t:Math.min(t, (dur || t) - .05), name:e.name}); }
+  return out.filter((x, i, a) => a.findIndex(y => Math.abs(y.t - x.t) < .4) === i).sort((a, b) => a.t - b.t);
+}
+function withMedal(p, m){ const k = medalKills(p, m.dur); if (!k.length) return m; const big = Math.max(1, ...m.peaks.map(x => x.s)) * 2;
+  return {...m, medal:k.length, peaks:[...k.map(x => ({t:x.t, s:big * (/ace|5k|4k|3k|multi|triple|quadra|penta|victory/i.test(x.name) ? 1.5 : 1), medal:x.name})), ...m.peaks.filter(x => !k.some(y => Math.abs(y.t - x.t) < 2)).map(x => ({...x, s:x.s * .3}))]}; }
+function withFixes(p, m){ m = withMedal(p, m); const f = KILL_FIX.get(p); if (!f || !f.length) return m; const big = Math.max(1, ...m.peaks.map(x => x.s)) * 3; return {...m, peaks:[...f.map(t => ({t, s:big, fixed:true})), ...m.peaks.filter(x => !f.some(t => Math.abs(t - x.t) < 2))]}; }
 async function songBeats(song){
   if (beatCache.has(song.path)) return beatCache.get(song.path);
   const b = findBeats(await decodeFile(D.mediaUrl(song.path))); if (b) { song.bpm = b.bpm; song.dur = Math.round(b.dur); save(); }
@@ -2360,6 +2375,7 @@ async function planEdit(o, onStep){
   const vibe = mtVibe(o.game, o.vibe), song = (S.songs || []).find(s => s.id === o.song) || null;
   const clips = o.clips.map(id => S.clips.find(c => c.id === id)).filter(c => c && clipPath(c));
   if (!clips.length) throw new Error('pick at least one clip');
+  onStep && onStep('Checking what Medal saved about your clips…'); await loadMedalEvents();
   const info = [];
   for (let i = 0; i < clips.length; i++) { onStep && onStep(`Finding the best moment in ${clips[i].title} (${i + 1} of ${clips.length})`); info.push({c:clips[i], m:await clipMoments(clips[i])}); }
   let beats = null; if (song) { onStep && onStep(`Finding the beat in ${song.name}`); beats = await songBeats(song).catch(() => null); }
@@ -2372,13 +2388,18 @@ async function planEdit(o, onStep){
     let songAt = 0;
     if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) { const want = songAt + (p - start), nb = beats.beats.reduce((a, t) => Math.abs(t - want) < Math.abs(a - want) ? t : a, 1e9); if (Math.abs(nb - want) <= B / 2) songAt = Math.max(0, songAt + nb - want); } }
     else if (beats) { const drop = startOnBar(target) + 8 * B; songAt = Math.max(0, drop - (p - start)); const k = beats.beats.findIndex(t => t >= songAt + (p - start) - .01); if (k >= 0) songAt = Math.max(0, beats.beats[k] - (p - start)); if (songAt + (end - start) > beats.dur) songAt = Math.max(0, beats.dur - (end - start)); }
-    segs.push({clip:c.id, title:c.title, path:clipPath(c), dur:m.dur, guess:!!m.noAudio, fixed:!!m.peaks[0].fixed, from:start, len:end - start, at:0, kill:p - start, shots:m.shots.filter(t => t >= start && t <= end).map(t => t - start)});
+    segs.push({clip:c.id, title:c.title, path:clipPath(c), dur:m.dur, guess:!!m.noAudio, fixed:!!m.peaks[0].fixed, medal:m.peaks[0].medal || '', from:start, len:end - start, at:0, kill:p - start, shots:m.shots.filter(t => t >= start && t <= end).map(t => t - start)});
     return {segs, total:end - start, song, songAt, beat:B, beats:beats ? beats.beats.map(t => t - songAt).filter(t => t >= 0 && t <= end - start) : [], vibe, o};
   }
   // beat-cut montage
   // each part: about 2 seconds of lead-up to the kill (on a beat), then 1 beat after it, or 2 if you chose a longer hold
   const hitBeats = Math.max(1, Math.round(2 / B)), hit = hitBeats * B; let per = (hitBeats + (o.after === 'long' ? 2 : 1)) * B; while (per < 1.4) per += B;
   const n = Math.max(2, Math.round(target / per));
+  // 4.4.2: leave out clips where nothing much happens, unless Medal marked a kill or you set one
+  const bestOf = x => Math.max(0, ...x.m.peaks.map(p => p.s)), solid = x => x.m.medal || x.m.peaks.some(p => p.fixed);
+  const scores = info.filter(x => !solid(x) && !x.m.noAudio).map(bestOf).sort((a, b) => a - b), med = scores.length ? scores[scores.length >> 1] : 0;
+  const quiet = info.filter(x => !solid(x) && !x.m.noAudio && (x.m.shots.length < 2 || bestOf(x) < med * .3));
+  if (quiet.length && quiet.length < info.length) for (const q of quiet) info.splice(info.indexOf(q), 1);
   // each clip's best moment always counts; a second moment only if it's nearly as big, so quiet gunfire doesn't get passed off as a kill
   const cands = []; info.forEach(({c, m}) => m.peaks.forEach((pk, r) => { if (r && !pk.fixed && pk.s < .7 * m.peaks[0].s) return; cands.push({c, m, pk, s:pk.s * (r && !pk.fixed ? .6 : 1) + (r ? 0 : 1e-6)}); }));
   cands.sort((a, b) => b.s - a.s);
@@ -2393,9 +2414,9 @@ async function planEdit(o, onStep){
   let songAt = beats ? startOnBar(total) : 0;
   if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) songAt = beats.beats.reduce((a, t) => Math.abs(t - songAt) < Math.abs(a - songAt) ? t : a, songAt); }
   const short = pick.length < n;
-  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), dur:x.m.dur, guess:!!x.m.noAudio, fixed:!!x.pk.fixed, from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
+  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), dur:x.m.dur, guess:!!x.m.noAudio, fixed:!!x.pk.fixed, medal:x.pk.medal || '', from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
   const bt = beats ? beats.beats.map(t => t - songAt).filter(t => t >= -.01 && t <= total) : Array.from({length:Math.ceil(total / B)}, (_, i) => i * B);
-  return {segs, total, song, songAt, beat:B, beats:bt, vibe, o, short, want:target};
+  return {segs, total, song, songAt, beat:B, beats:bt, vibe, o, short, want:target, quiet:quiet.map(x => x.c.title)};
 }
 
 /* ---------- the renderer: draws the edit on a 9:16 canvas, and records it ---------- */
@@ -2878,10 +2899,10 @@ V.montage = () => {
 function planHTML(){
   if (!MT_PLAN) return `<p class="hint">Press Find the best moments, or just press Preview or Render and AZZARO finds them for you.</p>`;
   const p = MT_PLAN;
-  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}.${p.short ? ` These clips only had ${p.segs.length} good moments, so it's shorter than ${p.want} seconds. Add more clips for a longer edit.` : ''}</p>
+  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}.${p.short ? ` These clips only had ${p.segs.length} good moments, so it's shorter than ${p.want} seconds. Add more clips for a longer edit.` : ''}${p.quiet && p.quiet.length ? ` Left out ${p.quiet.length} clip${p.quiet.length === 1 ? '' : 's'} where nothing much happens: ${esc(p.quiet.slice(0, 4).join(', '))}${p.quiet.length > 4 ? '…' : ''}.` : ''}</p>
    <p class="hint mtKillTip">The picture is the moment AZZARO thinks is the kill. If it's wrong, drag the red marker to the real kill (press Watch to check), and AZZARO keeps your fix.</p>
    <ol class="mtSegs">${p.segs.map((s, i) => { const dur = s.dur || s.from + s.len, k = s.from + s.kill;
-     return `<li data-seg="${i}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.fixed ? ' · you set this' : s.guess ? ' · a guess, the clip had no sound to read' : ''}</small>
+     return `<li data-seg="${i}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.fixed ? ' · you set this' : s.medal ? ` · marked by Medal (${esc(s.medal)})` : s.guess ? ' · a guess, the clip had no sound to read' : ' · found by sound'}</small>
        <span class="mtTL" data-tl="${i}" title="Drag to the real kill"><span class="mtWin" style="left:${(s.from / dur * 100).toFixed(2)}%;width:${(s.len / dur * 100).toFixed(2)}%"></span><i style="left:${(k / dur * 100).toFixed(2)}%"></i></span></div>
      <div class="row"><button class="btn-g" data-swatch="${i}">${ic('play', 1)} Watch</button><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`; }).join('')}</ol>`;
 }
@@ -3038,6 +3059,7 @@ V.settings = () => {
      <div class="sw"><span>Version ${esc(VERSION)}<small id="updStat">${UPD.ver ? `Version ${esc(UPD.ver)} is ready to download` : UPD.none ? 'You have the newest version' : D ? 'Checks every few hours' : 'Updates work in the desktop app'}</small></span>${UPD.ver ? '<button class="btn-p" id="setUpd">Update now</button>' : `<button class="btn-g" id="setChk" ${D ? '' : 'disabled'}>Check for updates</button>`}</div>
      <div class="sw"><span>Error log<small>If a montage or something else fails, the details are saved on this PC</small></span><button class="btn-g" id="setLog" ${D ? '' : 'disabled'}>Open the log</button></div></section>`;
   [...extra.children].forEach(c => box.appendChild(c));
+  { const cs = [...box.querySelectorAll('section')].find(x => (x.querySelector('h3')?.textContent || '').trim() === 'Clips'); if (cs) { const r = document.createElement('div'); r.className = 'sw'; r.innerHTML = `<span>Kill marks from Medal<small>Medal marks kills for Fortnite and Valorant, and goals in Rocket League with its plugin. Rainbow Six Siege isn't one of Medal's auto clipping games.</small></span><button class="btn-g" id="setMedalEv" ${D ? '' : 'disabled'}>Check what Medal saved</button>`; cs.appendChild(r); } }
   const secs = [...box.children].filter(x => x.matches('section'));
   secs.forEach(sec => { const t = (sec.querySelector('h3')?.textContent || '').trim(), c = SET_CATS.find(x => x[4].includes(t)); sec.dataset.cat = c ? c[0] : 'data'; });
   const cat = SET_CATS.some(c => c[0] === S.setCat) ? S.setCat : 'look';
@@ -3058,8 +3080,18 @@ V.settings = () => {
   if ($('setChk')) $('setChk').onclick = () => { $('updStat').textContent = 'Checking…'; D.checkUpdates().then(ok => { if (!ok) $('updStat').textContent = 'This copy of AZZARO updates by downloading the new installer.'; }); setTimeout(() => { const el = $('updStat'); if (el && el.textContent === 'Checking…') el.textContent = `You have the newest version (${VERSION}).`; }, 12000); };
   if ($('setUpd')) $('setUpd').onclick = updStart;
   if ($('setLog')) $('setLog').onclick = () => D.openErrorLog();
+  if ($('setMedalEv')) $('setMedalEv').onclick = () => medalDialog44();
 };
 
+function medalDialog44(){
+  openBox(`<h3>What Medal saved</h3><p class="hint" id="mdS">Reading Medal's files on this PC. Nothing is changed and nothing is sent anywhere…</p><div id="mdR"></div><div class="row" style="margin-top:12px"><button class="btn-p" data-close>Done</button></div>`, null, true);
+  loadMedalEvents(true).then(ev => { const n = Object.keys(ev || {}).length, rp = MEDAL_REPORT || {}, total = Object.values(ev || {}).reduce((a, x) => a + x.length, 0);
+    const lines = [`AZZARO ${VERSION} Medal check`, `Medal folder found: ${rp.found ? 'yes' : 'no'}`, `Clips with kill marks: ${n} (${total} marks)`, '', 'Files:', ...(rp.files || []).slice(0, 80).map(f => `- ${f.file} · ${f.kind} · ${Math.round(f.size / 1024)} KB`), '', 'Database tables (names only):', ...(rp.sqlite || []).flatMap(d => [`${d.file}`, ...d.tables.map(t => `  - ${t.name} (${t.rows} rows): ${t.columns.join(', ')}`)]), '', 'JSON files (top keys only):', ...(rp.json || []).map(j => `- ${j.file}: ${j.keys.join(', ')}`), ...(rp.notes || []).length ? ['', 'Notes:', ...rp.notes.map(x => '- ' + x)] : []];
+    if (!$('mdS')) return;
+    $('mdS').textContent = n ? `Medal marked kills in ${n} of your clips. Montages use those first.` : rp.found ? "Medal's files are here, but AZZARO didn't find kill marks in them. Montages find the action by sound instead." : "AZZARO couldn't find Medal's files on this PC.";
+    $('mdR').innerHTML = `<p class="hint">This list has only file names, table names and column names. None of your clips, names or account details are in it.</p><textarea id="mdT" readonly rows="12" style="width:100%;font-family:ui-monospace,monospace;font-size:12px">${esc(lines.join('\n'))}</textarea><div class="row" style="margin-top:8px"><button class="btn-g" id="mdC">${ic('link')} Copy this list</button></div>`;
+    $('mdC').onclick = () => { navigator.clipboard.writeText(lines.join('\n')).then(() => toast('Copied. You can paste it to Claude.')); }; });
+}
 /* =============== 4.4: clearer game news and patch notes =============== */
 const PATCH_RE = /patch|hot ?fix|update|season|notes|maintenance|operation|balance|changelog|y\d+s\d|version \d|v\d+\.\d+|release notes|chapter \d/i;
 const stripTags = t => String(t || '').replace(/\[\/?[^\]]{1,20}\]/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\{STEAM_CLAN_IMAGE\}\S*/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
