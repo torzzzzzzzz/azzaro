@@ -542,7 +542,11 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 .mtSegs{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;counter-reset:s}
 .mtSegs li{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:12px;background:var(--panel2)}
 .mtSegs video{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}.mtSegs b{display:block}.mtSegs small{color:var(--mute)}
-.mtTL{display:block;position:relative;height:6px;border-radius:6px;background:#2a323b;margin-top:8px}.mtTL i{position:absolute;top:-4px;width:4px;height:14px;border-radius:3px;background:var(--acc2,#ff4655)}
+.mtTL{display:block;position:relative;height:10px;border-radius:6px;background:#2a323b;margin-top:10px;cursor:ew-resize;touch-action:none}.mtTL i{position:absolute;top:-5px;width:6px;margin-left:-3px;height:20px;border-radius:3px;background:var(--acc2,#ff4655);box-shadow:0 0 0 2px rgb(0 0 0/.4)}
+.mtWin{position:absolute;top:0;bottom:0;border-radius:6px;background:color-mix(in srgb,var(--acc) 45%,transparent)}
+.mtTh{width:120px;height:68px;border-radius:8px;background:#000}
+.mtWV{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:10px}.mtWV video{position:absolute;inset:0;width:100%;height:100%}
+.mtWTL{cursor:default}.mtWTL b{position:absolute;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px}.mtWatch{min-width:min(720px,86vw)}
 .mtGoRow{gap:10px;flex-wrap:wrap}
 .mtStage{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}.mtStage canvas{width:min(300px,70vw);aspect-ratio:9/16;border-radius:14px;background:#000;box-shadow:0 20px 60px -20px #000}
 .mtOut{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:16px;align-items:start}.mtOut video{width:240px;aspect-ratio:9/16;border-radius:14px;background:#000}.mtOut h3{margin:0 0 6px}
@@ -655,7 +659,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.4.0';
+const VERSION = '4.4.1';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2330,18 +2334,20 @@ function findMoments(ab){
   const r = new Float32Array(n); for (let f = 0; f < n; f++) { let s = 0; for (let i = f * hop; i < (f + 1) * hop; i += 2) s += x[i] * x[i]; r[f] = Math.sqrt(s / (hop / 2)); }
   const tr = new Float32Array(n), shots = [];
   for (let f = 0; f < n; f++) { let s = 0, c = 0; for (let k = Math.max(0, f - 30); k < f - 1; k++) { s += r[k]; c++; } const base = c ? s / c : r[f]; tr[f] = Math.max(0, r[f] / (base + 1e-4) - 1.6); if (tr[f] > 0 && (f < 2 || tr[f] >= tr[f - 1]) && (f + 1 >= n || tr[f] >= tr[f + 1])) shots.push({t:f * .05, s:tr[f]}); }
-  const dur = ab.duration, sc = []; for (let f = 0; f < n; f++) { let s = 0; for (let k = Math.max(0, f - 20); k <= Math.min(n - 1, f + 10); k++) s += tr[k] * r[k]; sc.push(s * (.75 + .5 * (f * .05) / dur)); }
+  const dur = ab.duration, sc = []; for (let f = 0; f < n; f++) { let s = 0; for (let k = Math.max(0, f - 20); k <= Math.min(n - 1, f + 10); k++) s += tr[k] * r[k]; sc.push(s * (.55 + .9 * Math.pow((f * .05) / dur, 1.5))); } // Medal saves the seconds before you press the key, so kills sit near the end
   const peaks = []; const used = new Uint8Array(n);
   for (let k = 0; k < 4; k++) { let bi = -1, bs = 0; for (let f = 0; f < n; f++) if (!used[f] && sc[f] > bs) { bs = sc[f]; bi = f; } if (bi < 0 || bs <= 0) break; const near = shots.filter(x => x.s > .6 && x.t >= bi * .05 - 1 && x.t <= bi * .05 + .5).pop(); peaks.push({t:near ? near.t : bi * .05, s:bs}); for (let f = Math.max(0, bi - 60); f < Math.min(n, bi + 60); f++) used[f] = 1; }
   if (!peaks.length) peaks.push({t:dur * .75, s:0});
   return {dur, shots:shots.filter(s => s.s > .6).map(s => s.t), peaks};
 }
-const momentCache = new Map(), beatCache = new Map();
+const momentCache = new Map(), beatCache = new Map(), KILL_FIX = new Map(); // KILL_FIX: clip path -> kill times you set by hand
 async function clipMoments(c){
-  const p = clipPath(c); if (momentCache.has(p)) return momentCache.get(p);
+  const p = clipPath(c);
+  if (momentCache.has(p)) return withFixes(p, momentCache.get(p));
   let m; try { const fi = await D.fileInfo(p); if (fi && fi.size > 6e8) throw new Error('too big to read the sound'); m = findMoments(await Promise.race([decodeFile(D.mediaUrl(p)), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 45000))])); } catch (e) { const dur = await videoDuration(p).catch(() => 20); m = {dur, shots:[], peaks:[{t:dur * .75, s:0}], noAudio:true}; }
-  momentCache.set(p, m); return m;
+  momentCache.set(p, m); return withFixes(p, m);
 }
+function withFixes(p, m){ const f = KILL_FIX.get(p); if (!f || !f.length) return m; const big = Math.max(1, ...m.peaks.map(x => x.s)) * 3; return {...m, peaks:[...f.map(t => ({t, s:big, fixed:true})), ...m.peaks.filter(x => !f.some(t => Math.abs(t - x.t) < 2))]}; }
 async function songBeats(song){
   if (beatCache.has(song.path)) return beatCache.get(song.path);
   const b = findBeats(await decodeFile(D.mediaUrl(song.path))); if (b) { song.bpm = b.bpm; song.dur = Math.round(b.dur); save(); }
@@ -2366,27 +2372,30 @@ async function planEdit(o, onStep){
     let songAt = 0;
     if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) { const want = songAt + (p - start), nb = beats.beats.reduce((a, t) => Math.abs(t - want) < Math.abs(a - want) ? t : a, 1e9); if (Math.abs(nb - want) <= B / 2) songAt = Math.max(0, songAt + nb - want); } }
     else if (beats) { const drop = startOnBar(target) + 8 * B; songAt = Math.max(0, drop - (p - start)); const k = beats.beats.findIndex(t => t >= songAt + (p - start) - .01); if (k >= 0) songAt = Math.max(0, beats.beats[k] - (p - start)); if (songAt + (end - start) > beats.dur) songAt = Math.max(0, beats.dur - (end - start)); }
-    segs.push({clip:c.id, title:c.title, path:clipPath(c), from:start, len:end - start, at:0, kill:p - start, shots:m.shots.filter(t => t >= start && t <= end).map(t => t - start)});
+    segs.push({clip:c.id, title:c.title, path:clipPath(c), dur:m.dur, guess:!!m.noAudio, fixed:!!m.peaks[0].fixed, from:start, len:end - start, at:0, kill:p - start, shots:m.shots.filter(t => t >= start && t <= end).map(t => t - start)});
     return {segs, total:end - start, song, songAt, beat:B, beats:beats ? beats.beats.map(t => t - songAt).filter(t => t >= 0 && t <= end - start) : [], vibe, o};
   }
   // beat-cut montage
   // each part: about 2 seconds of lead-up to the kill (on a beat), then 1 beat after it, or 2 if you chose a longer hold
   const hitBeats = Math.max(1, Math.round(2 / B)), hit = hitBeats * B; let per = (hitBeats + (o.after === 'long' ? 2 : 1)) * B; while (per < 1.4) per += B;
   const n = Math.max(2, Math.round(target / per));
-  const cands = []; info.forEach(({c, m}) => m.peaks.forEach((pk, r) => cands.push({c, m, pk, s:pk.s * (r ? .6 : 1) + (r ? 0 : 1e-6)})));
+  // each clip's best moment always counts; a second moment only if it's nearly as big, so quiet gunfire doesn't get passed off as a kill
+  const cands = []; info.forEach(({c, m}) => m.peaks.forEach((pk, r) => { if (r && !pk.fixed && pk.s < .7 * m.peaks[0].s) return; cands.push({c, m, pk, s:pk.s * (r && !pk.fixed ? .6 : 1) + (r ? 0 : 1e-6)}); }));
   cands.sort((a, b) => b.s - a.s);
   const pick = []; const perClip = new Map();
   for (const x of cands) { if (pick.length >= n) break; const k = perClip.get(x.c.id) || 0; if (k >= Math.ceil(n / info.length)) continue; perClip.set(x.c.id, k + 1); pick.push(x); }
-  while (pick.length < n) pick.push(cands[pick.length % cands.length]);
+  for (const x of cands) { if (pick.length >= n) break; if (!pick.includes(x)) pick.push(x); }
+  // never use the same moment twice; with fewer moments the edit is just shorter
   const best = pick[0], second = pick[1], rest = pick.slice(2).sort((a, b) => (a.c.at || 0) - (b.c.at || 0));
   const order = pick.length > 2 ? [second, ...rest, best] : pick.length === 2 ? [second, best] : [best];
   for (let i = 1; i < order.length - 1; i++) if (order[i].c.id === order[i - 1].c.id) { const j = order.findIndex((x, q) => q > i && q < order.length - 1 && x.c.id !== order[i - 1].c.id && x.c.id !== (order[i + 1] || {}).c?.id); if (j > 0) [order[i], order[j]] = [order[j], order[i]]; }
   const total = order.length * per;
   let songAt = beats ? startOnBar(total) : 0;
   if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) songAt = beats.beats.reduce((a, t) => Math.abs(t - songAt) < Math.abs(a - songAt) ? t : a, songAt); }
-  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
+  const short = pick.length < n;
+  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), dur:x.m.dur, guess:!!x.m.noAudio, fixed:!!x.pk.fixed, from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
   const bt = beats ? beats.beats.map(t => t - songAt).filter(t => t >= -.01 && t <= total) : Array.from({length:Math.ceil(total / B)}, (_, i) => i * B);
-  return {segs, total, song, songAt, beat:B, beats:bt, vibe, o};
+  return {segs, total, song, songAt, beat:B, beats:bt, vibe, o, short, want:target};
 }
 
 /* ---------- the renderer: draws the edit on a 9:16 canvas, and records it ---------- */
@@ -2451,30 +2460,40 @@ async function runEdit(plan, opt){
   const W = opt.w || 1080, H = opt.h || 1920, cv = opt.canvas, drawAt = makeDrawer(plan, cv, W, H);
   const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), master = ac.createGain(); master.connect(dest); if (opt.monitor !== false) master.connect(ac.destination);
   const gameBus = ac.createGain(); gameBus.connect(master);
-  const pool = await loadPool(plan, opt, ac, gameBus), vids = [...pool.values()].map(x => x.v), P = s => pool.get(s.path).v;
+  // 4.4.1: each part gets its own player, loaded and parked on the exact first frame before it's needed,
+  // so the cut never waits on a seek and the kill shows where the review says it is.
+  const segs = plan.segs, total = plan.total, RING = Math.min(3, segs.length), ring = [];
+  for (let k = 0; k < RING; k++) { const v = mkVideo(); v.dataset.keep = 1; const g = ac.createGain(); ac.createMediaElementSource(v).connect(g).connect(gameBus); ring.push(v); }
+  const vids = ring, P = s => ring[segs.indexOf(s) % RING];
+  const park = i => { const s = segs[i]; if (!s) return Promise.resolve(); const v = ring[i % RING]; v.pause(); v.dataset.seg = i; return seekTo(v, D.mediaUrl(s.path), s.from).then(() => { if (+v.dataset.seg === i) v.pause(); }); };
+  const ready = i => { const v = ring[i % RING]; return +v.dataset.seg === i && !v.seeking && v.readyState >= 3; };
+  opt.onStep && opt.onStep(`Loading ${new Set(segs.map(x => x.path)).size} clip${segs.length === 1 ? '' : 's'}…`);
+  await Promise.all(Array.from({length:RING}, (_, i) => park(i)));
   let songSrc = null, songGain = null;
   if (plan.song) { try { const buf = await ac.decodeAudioData(await (await fetch(D.mediaUrl(plan.song.path))).arrayBuffer()); songSrc = ac.createBufferSource(); songSrc.buffer = buf; songGain = ac.createGain(); songSrc.connect(songGain).connect(master); } catch (e) { songSrc = null; } }
-  const segs = plan.segs, total = plan.total;
-  await seekTo(P(segs[0]), D.mediaUrl(segs[0].path), segs[0].from); P(segs[0]).pause();
-  if (segs[1] && P(segs[1]) !== P(segs[0])) { await seekTo(P(segs[1]), D.mediaUrl(segs[1].path), segs[1].from); P(segs[1]).pause(); }
   opt.onStep && opt.onStep('');
   let rec = null, chunks = [], mime = '';
   if (opt.record) { mime = pickMime(); const st = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => st.addTrack(t)); rec = new MediaRecorder(st, {mimeType:mime, videoBitsPerSecond:12e6, audioBitsPerSecond:192e3}); rec.ondataavailable = e => e.data.size && chunks.push(e.data); }
-  let cur = 0, stopped = false, n = 0;
+  let cur = 0, stopped = false, n = 0, held = false;
   if (D.renderMode) D.renderMode(true);
   await ac.resume(); const t0 = ac.currentTime + .15, o = plan.o;
   rampGain(gameBus, gameVolOf(plan), t0, total, o.gFadeIn, o.gFadeOut);
   if (songSrc) { rampGain(songGain, songVolOf(plan), t0, total, o.sFadeIn, o.sFadeOut); songSrc.start(t0, plan.songAt || 0); }
   if (rec) rec.start(1000);
   setTimeout(() => P(segs[0]).play().catch(() => {}), 150);
+  // if a player isn't ready, the whole edit (song too) holds for a moment instead of showing the wrong frames
+  const hold = async until => { if (held) return; held = true; vids.forEach(v => v.pause()); await ac.suspend(); const t1 = Date.now(); while (!stopped && !until() && Date.now() - t1 < 4000) await new Promise(r => setTimeout(r, 30)); if (!stopped) { await ac.resume(); P(segs[cur]).play().catch(() => {}); } held = false; };
   const draw = () => {
-    if (stopped) return;
+    if (stopped || held) return;
     const t = ac.currentTime - t0;
     if (t >= total) { finish(); return; }
     const sNext = segs[cur + 1];
-    if (sNext && t >= sNext.at - .02) { const pv = P(segs[cur]); cur++; const nv = P(sNext); if (nv === pv) { nv.currentTime = sNext.from; } else { pv.pause(); nv.play().catch(() => {}); }
-      const s2 = segs[cur + 1]; if (s2 && P(s2) !== nv) { const v2 = P(s2); seekTo(v2, D.mediaUrl(s2.path), s2.from).then(() => { if (P(segs[cur]) !== v2) v2.pause(); }); } }
-    drawAt(t, P(segs[cur]));
+    if (sNext && t >= sNext.at - .02) { const pv = P(segs[cur]); cur++; pv.pause(); park(cur + RING - 1);
+      if (!ready(cur)) { const c0 = cur; hold(() => ready(c0)); return; } P(sNext).play().catch(() => {}); }
+    const s = segs[cur], v = P(s), drift = v.currentTime - (s.from + Math.max(0, t - s.at));
+    if (t > s.at + .3 && drift < -.2) { hold(() => v.currentTime - (s.from + Math.max(0, ac.currentTime - t0 - s.at)) > -.03); return; } // the clip fell behind: let it catch up
+    if (drift > .25 && !v.paused) { v.pause(); setTimeout(() => { if (!stopped && !held && P(segs[cur]) === v) v.play().catch(() => {}); }, drift * 1000); }
+    drawAt(t, v); if (window.__azzDbg) window.__azzDbg.push([+t.toFixed(2), cur, +drift.toFixed(3)]);
     showView(opt, cv, n++); opt.onProgress && opt.onProgress(t / total, t);
   };
   const tick = setInterval(draw, 1000 / 30);
@@ -2857,11 +2876,31 @@ V.montage = () => {
   lazyVideos(main); paintPreviews(); paintGameArt(); drawWave(); fillCovers();
 };
 function planHTML(){
-  if (!MT_PLAN) return `<p class="hint">Pick your clips above, then press Find the best moments.</p>`;
+  if (!MT_PLAN) return `<p class="hint">Press Find the best moments, or just press Preview or Render and AZZARO finds them for you.</p>`;
   const p = MT_PLAN;
-  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}. The marker shows where the kill lands${p.song ? ' on the beat' : ''}.</p>
-   <ol class="mtSegs">${p.segs.map((s, i) => `<li><video muted preload="metadata" src="${esc(D ? D.mediaUrl(s.path) : '')}#t=${(s.from + s.kill).toFixed(2)}"></video><div><b>${esc(s.title)}</b><small>${fmtT(s.from)} to ${fmtT(s.from + s.len)} · kill at ${fmtT(s.from + s.kill)}</small><span class="mtTL"><i style="left:${Math.min(100, s.kill / s.len * 100)}%"></i></span></div>
-     <div class="row"><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`).join('')}</ol>`;
+  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}.${p.short ? ` These clips only had ${p.segs.length} good moments, so it's shorter than ${p.want} seconds. Add more clips for a longer edit.` : ''}</p>
+   <p class="hint mtKillTip">The picture is the moment AZZARO thinks is the kill. If it's wrong, drag the red marker to the real kill (press Watch to check), and AZZARO keeps your fix.</p>
+   <ol class="mtSegs">${p.segs.map((s, i) => { const dur = s.dur || s.from + s.len, k = s.from + s.kill;
+     return `<li data-seg="${i}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.fixed ? ' · you set this' : s.guess ? ' · a guess, the clip had no sound to read' : ''}</small>
+       <span class="mtTL" data-tl="${i}" title="Drag to the real kill"><span class="mtWin" style="left:${(s.from / dur * 100).toFixed(2)}%;width:${(s.len / dur * 100).toFixed(2)}%"></span><i style="left:${(k / dur * 100).toFixed(2)}%"></i></span></div>
+     <div class="row"><button class="btn-g" data-swatch="${i}">${ic('play', 1)} Watch</button><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`; }).join('')}</ol>`;
+}
+// grabs the frame at a time in a clip, one at a time, for the review pictures
+let grabV = null, grabQ = Promise.resolve();
+function grabFrame(path, t, cv){ grabQ = grabQ.then(async () => { if (!cv.isConnected) return; grabV ||= mkVideo(); grabV.muted = true; const u = D.mediaUrl(path); await seekTo(grabV, u, t); if (!cv.isConnected || grabV.readyState < 2) return; const x = cv.getContext('2d'), vw = grabV.videoWidth || 16, vh = grabV.videoHeight || 9, sc = Math.max(cv.width / vw, cv.height / vh); x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(grabV, (cv.width - vw * sc) / 2, (cv.height - vh * sc) / 2, vw * sc, vh * sc); }).catch(() => {}); return grabQ; }
+function bindReview(){
+  if (!MT_PLAN || !D) return; const p = MT_PLAN;
+  main.querySelectorAll('[data-th]').forEach(cv => { const s = p.segs[+cv.dataset.th]; if (s) grabFrame(s.path, s.from + s.kill, cv); });
+  main.querySelectorAll('[data-tl]').forEach(tl => { const i = +tl.dataset.tl;
+    tl.onpointerdown = e => { const s = p.segs[i]; if (!s) return; tl.setPointerCapture(e.pointerId); const dur = s.dur || s.from + s.len, lead = Math.min(s.kill, s.len - .3);
+      const mv = ev => { const r = tl.getBoundingClientRect(), t = Math.max(0, Math.min(dur - .05, (ev.clientX - r.left) / r.width * dur)); s.from = Math.max(0, Math.min(Math.max(0, dur - s.len), t - lead)); s.kill = t - s.from; s.fixed = true;
+        tl.querySelector('i').style.left = (t / dur * 100) + '%'; tl.querySelector('.mtWin').style.left = (s.from / dur * 100) + '%'; const lab = main.querySelector(`[data-lab="${i}"]`); if (lab) lab.textContent = `Kill at ${fmtT(t)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)} · you set this`; };
+      mv(e); tl.onpointermove = mv;
+      tl.onpointerup = () => { tl.onpointermove = null; const t = s.from + s.kill, f = (KILL_FIX.get(s.path) || []).filter(x => Math.abs(x - t) > 2); KILL_FIX.set(s.path, [...f, t]); const cv = main.querySelector(`[data-th="${i}"]`); if (cv) grabFrame(s.path, t, cv); MT_OUT = null; }; }; });
+  main.querySelectorAll('[data-swatch]').forEach(b => b.onclick = () => { const s = p.segs[+b.dataset.swatch]; if (!s) return;
+    openBox(`<div class="mtWatch"><h3>${esc(s.title)}</h3><p class="hint">This is exactly the part the edit uses. The red line is where the kill should be.</p><div class="mtWV"><video id="mwV" playsinline autoplay src="${esc(D.mediaUrl(s.path))}#t=${s.from.toFixed(2)},${(s.from + s.len).toFixed(2)}"></video></div><span class="mtTL mtWTL"><i style="left:${(s.kill / s.len * 100).toFixed(1)}%"></i><b id="mwP"></b></span><div class="row" style="margin-top:12px"><button class="btn-g" id="mwAgain">${ic('play', 1)} Again</button><button class="btn-p" data-close>Done</button></div></div>`, null, true);
+    const v = $('mwV'); if (!v) return; const tk = setInterval(() => { if (!v.isConnected) { clearInterval(tk); return; } const lt = v.currentTime - s.from; $('mwP').style.left = Math.max(0, Math.min(100, lt / s.len * 100)) + '%'; if (v.currentTime >= s.from + s.len) v.pause(); }, 50);
+    $('mwAgain').onclick = () => { v.currentTime = s.from; v.play().catch(() => {}); }; });
 }
 function outHTML(){ return `<div class="mtOut"><video src="${esc(D.mediaUrl(MT_OUT.path))}" controls playsinline></video><div><h3>Your montage is ready</h3><p class="hint">Saved as ${esc(MT_OUT.name)} in Videos, AZZARO, Montages. Upload it to TikTok from there.</p><div class="row"><button class="btn-p" id="mtShow">${ic('folder')} Show in folder</button><button class="btn-g" id="mtSend">${ic('up')} Send to a friend</button></div></div></div>`; }
 function retime(p){ const per = p.o.mode === 'single' ? null : p.segs[0]?.len; let at = 0; p.segs.forEach(s => { s.at = at; at += s.len; }); p.total = at; if (per && p.beat) p.beats = Array.from({length:Math.ceil(p.total / p.beat) + 1}, (_, i) => i * p.beat).filter(t => t <= p.total); }
@@ -2910,6 +2949,7 @@ function bindMontage(){
   main.querySelectorAll('[data-sdn]').forEach(b => b.onclick = () => { const i = +b.dataset.sdn, s = MT_PLAN.segs; [s[i + 1], s[i]] = [s[i], s[i + 1]]; retime(MT_PLAN); rerender(); });
   main.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { MT_PLAN.segs.splice(+b.dataset.sdel, 1); retime(MT_PLAN); rerender(); });
   main.querySelectorAll('[data-sswap]').forEach(b => b.onclick = () => swapDialog(+b.dataset.sswap));
+  bindReview();
   const stage = (on) => { $('mtStage').hidden = !on; $('mtBarW').hidden = !on; ['mtFind','mtPrev','mtRender'].forEach(id => $(id).disabled = on); };
   const play = async record => {
     if (RENDER) return;
