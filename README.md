@@ -13,11 +13,12 @@ AZZARO updates itself: when a new release is out, it downloads in the background
 ## What it does
 
 - **Games**: Play buttons that start games through their own launchers (Epic, Steam, Ubisoft Connect, Lunar Client, Battle.net, EA app, Riot Client or any .exe). Official game art loads from the store on your PC. Your own clip or picture can replace it per game. First-run setup finds your installed games by itself.
-- **Game mode**: when you press Play, AZZARO hides to the tray and pauses everything, so your FPS stays where it should be.
+- **Game mode**: when you press Play, AZZARO hides to the tray and pauses everything, so your FPS stays where it should be. While any game runs, AZZARO also drops to below-normal priority and checks things less often.
 - **Your own tabs**: start from groups like The Core, AMP or OTK, build your own tab of any streamers, and share it with a code.
 - **Streamers**: Favorites, Archive, live status, stream previews, a mini player, and the newest YouTube videos, TikToks and X posts.
 - **Search everything** (Ctrl + K): games, streamers, clips, YouTube videos and settings.
-- **Clips**: connects to your Medal folder and adds new clips by themselves, with clip of the week.
+- **Clips**: connects to your Medal folder and adds new clips by themselves, with clip of the week. The clip player has a seek bar, skip buttons, speed, fullscreen and download, and you can send a clip to a friend so it shows up in their AZZARO.
+- **Montage**: pick a game (R6, Rocket League, Fortnite, Valorant), a vibe and single clip or beat-cut, add songs from your own files, check the moments it picked, and it renders a tall 9:16 video for TikTok into Videos\AZZARO\Montages.
 - **Squad**: animated avatars, free AZZARO accounts, finding friends by name, and seeing who's online and what they're playing.
 - **Connect Twitch** with one button, and **Discord** status with nothing to set up.
 

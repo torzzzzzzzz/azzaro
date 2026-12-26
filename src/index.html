@@ -481,6 +481,73 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
  .mobBrand{display:flex!important}
 }
 .mobBrand{display:none;align-items:center;gap:8px}.mobBrand span{display:flex}.mobBrand svg{width:34px;height:34px}
+/* 4.3 clip player */
+.box.cpBox{width:min(1180px,100%);padding:0;overflow:hidden;background:#07090b}
+.cp{display:flex;flex-direction:column;outline:none;background:#07090b}
+.cpTop{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.cpTop b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cpTop small{color:var(--mute);margin-right:auto;white-space:nowrap}
+.cpStage{position:relative;background:#000;aspect-ratio:16/9;max-height:68vh;display:grid;place-items:center}
+.cpStage video{width:100%;height:100%;object-fit:contain;cursor:pointer;display:block}
+.cpBig{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:rgb(0 0 0/.55);color:#fff;backdrop-filter:blur(6px)}.cpBig svg{width:34px;height:34px}
+.cpBar{padding:12px 18px 16px;background:linear-gradient(#07090b,#0c1014)}
+.cpSeekW{position:relative;padding:6px 0 10px}
+.cpSeekW input{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;background:linear-gradient(90deg,var(--acc) var(--p,0%),#2a323b var(--p,0%));cursor:pointer;margin:0;border:0;padding:0;min-height:0}
+.cpSeekW input:hover{height:10px}
+.cpSeekW input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 40%,transparent)}
+.cpTip{position:absolute;top:-22px;transform:translateX(-50%);background:#000;color:#fff;font-size:12px;padding:2px 6px;border-radius:6px;pointer-events:none}
+.cpRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cpB{min-height:46px;min-width:46px;padding:0 12px;border-radius:12px;background:#151a20;color:var(--ink)}.cpB:hover{background:#1f262e}.cpB:disabled{opacity:.35;cursor:default}
+.cpB.wide{padding:0 16px}.cpB svg{width:20px;height:20px}
+#cpPrev svg{transform:rotate(180deg)}
+.cpPlay{min-width:58px;min-height:58px;border-radius:50%;background:var(--acc);color:var(--accInk)}.cpPlay:hover{background:var(--acc);filter:brightness(1.1)}
+.cpSk{font-weight:800;font-size:15px}
+.cpTime{font-variant-numeric:tabular-nums;color:var(--mute);margin-left:6px;font-size:15px}
+.cpRow select{min-height:46px;border-radius:12px;background:#151a20;border:0;color:var(--ink);padding:0 10px;width:auto}
+.cpVol{width:110px;accent-color:var(--acc);min-height:0}
+.cp:fullscreen{justify-content:center}.cp:fullscreen .cpStage{max-height:none;flex:1;aspect-ratio:auto}
+.shList{display:grid;gap:8px;max-height:46vh;overflow:auto;margin:12px 0}
+.shF{justify-content:flex-start;gap:12px;min-height:58px;background:var(--panel2);text-align:left;white-space:normal}.shF span{display:flex;flex-direction:column}.shF small{color:var(--mute);font-weight:400}
+.shF.on{outline:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel2))}
+/* 4.3 montage studio */
+.mtWrap{display:grid;gap:16px;max-width:1100px}
+.mtStepH{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}.mtStepH h3{margin:0;font-size:19px}.mtStepH p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.mtN{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--accInk);font-weight:800}.mtN:empty{display:none}
+.mtGames{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.mtGame{flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:92px;padding:14px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,var(--panel2)),var(--panel2));border:2px solid transparent;gap:2px}
+.mtGame b{font-size:18px}.mtGame small{color:var(--mute);font-weight:500}.mtGame.on{border-color:var(--c);box-shadow:0 10px 30px -14px var(--c)}
+.mtVibes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.mtVibe{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;white-space:normal;gap:6px;padding:12px;min-height:150px;border-radius:14px;border:2px solid transparent;background:var(--panel2)}
+.mtVibe.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel2))}
+.mtVibe b{font-size:16px}.mtVibe small{color:var(--mute);font-weight:400;line-height:1.35}.mtVibe i{color:var(--acc);font-style:normal;font-size:13px;margin-top:auto}
+.mtVibe em,.mtSeg em{font-style:normal;font-size:11px;background:var(--acc);color:var(--accInk);padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle}
+.mtSw{display:block;width:100%;height:34px;border-radius:9px}
+.mtLbl{display:block;margin:16px 0 8px;font-weight:600;font-size:14px;color:var(--mute)}
+.mtSeg{display:flex;flex-wrap:wrap;width:100%}.mtSeg button{flex:1;min-width:140px}.mtSeg button.on{background:var(--acc);color:var(--accInk)}
+.mtLook{display:grid;grid-template-columns:150px 1fr;gap:16px;margin-top:14px;align-items:start}
+.mtLook canvas{width:150px;height:267px;border-radius:12px;border:1px solid var(--line);background:#000}
+.mtChk{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:500;color:var(--ink)}.mtChk input{width:18px;height:18px;min-height:0;accent-color:var(--acc)}
+.mtModes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mtMode{flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;min-height:110px;padding:16px;gap:6px;border-radius:14px;border:2px solid transparent}
+.mtMode.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel2))}.mtMode b{font-size:17px}.mtMode small{color:var(--mute);font-weight:400;line-height:1.35}
+.mtSongs{display:grid;gap:6px}
+.mtSong{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:2px solid transparent;margin:0;cursor:pointer;color:var(--ink);font-weight:400}
+.mtSong.on{border-color:var(--acc)}.mtSong>input{width:18px;height:18px;min-height:0;accent-color:var(--acc);flex:none}
+.mtSong>span{flex:1;display:flex;flex-direction:column;min-width:0}.mtSong small{color:var(--mute)}
+.mtSName{background:transparent;border:0;padding:2px 0;min-height:0;font-weight:600;color:var(--ink);width:100%}.mtSName:focus{outline:1px solid var(--line);border-radius:6px}
+.mtDrop{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute)}.mtDrop.over{border-color:var(--acc);color:var(--ink)}
+.mtClips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.mtClip{position:relative;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;border-radius:12px;border:2px solid transparent;background:var(--panel2);min-height:0;white-space:normal}
+.mtClip video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}.mtClip b{padding:8px;font-size:13px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtClip.on{border-color:var(--acc)}.mtClip em{position:absolute;top:6px;left:6px;font-style:normal;background:var(--acc);color:var(--accInk);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px;font-weight:800}
+.mtSegs{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;counter-reset:s}
+.mtSegs li{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:12px;background:var(--panel2)}
+.mtSegs video{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}.mtSegs b{display:block}.mtSegs small{color:var(--mute)}
+.mtTL{display:block;position:relative;height:6px;border-radius:6px;background:#2a323b;margin-top:8px}.mtTL i{position:absolute;top:-4px;width:4px;height:14px;border-radius:3px;background:var(--acc2,#ff4655)}
+.mtGoRow{gap:10px;flex-wrap:wrap}
+.mtStage{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}.mtStage canvas{width:min(300px,70vw);aspect-ratio:9/16;border-radius:14px;background:#000;box-shadow:0 20px 60px -20px #000}
+.mtOut{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:16px;align-items:start}.mtOut video{width:240px;aspect-ratio:9/16;border-radius:14px;background:#000}.mtOut h3{margin:0 0 6px}
+@media (max-width:700px){.mtModes,.mtLook,.mtOut{grid-template-columns:1fr}.mtSegs li{grid-template-columns:1fr}}
+.cp [hidden],.mtStage[hidden],.pbar[hidden],.mtWrap [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -514,7 +581,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.2.2';
+const VERSION = '4.3.0';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -608,6 +675,9 @@ function normalize(o){
   if (s.profile) s.profile.av = cleanAv(s.profile.av);
   if (!s.profile || typeof s.profile !== 'object') s.profile = defProfile();
   s.clips = s.clips.filter(c => c && c.src && c.src.type !== 'blob');
+  if (!Array.isArray(s.songs)) s.songs = []; s.songs = s.songs.filter(x => x && x.id && x.path);
+  if (!Array.isArray(s.montages)) s.montages = [];
+  if (s.mtg && typeof s.mtg !== 'object') s.mtg = null; if (s.mtg && !['blur','crop','bars'].includes(s.mtg.layout)) s.mtg.layout = 'blur';
   return s;
 }
 async function load(){
@@ -769,6 +839,7 @@ function gameModeOn(g, fromAzzaro){
     if ($('dlgBox').querySelector('video,iframe,.watch')) closeBox();
     setIdle();
   }
+  if (first && RENDER && D) RENDER.stop();
   if (fromAzzaro && D && D.gameMode) D.gameMode({on:true, action:set().onLaunch || 'tray'});
 }
 function gameModeOff(){
@@ -829,7 +900,7 @@ function hydrate(root = document){
 }
 
 /* =============== navigation =============== */
-const NAV = [['home','Home','home'],['games','Games','games'],['core','Groups','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
+const NAV = [['home','Home','home'],['games','Games','games'],['core','Groups','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['montage','Montage','wand'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
 $('nav').innerHTML = NAV.map(([v, l, i]) => `<button data-v="${v}">${ic(i)}<span>${l}</span></button>`).join('');
 $('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; sfx('nav'); if (b.dataset.g) { S.groupSel = b.dataset.g; S.coreTab = 'all'; go('core'); } else go(b.dataset.v); };
 function paintNavGroups(){
@@ -960,7 +1031,7 @@ V.home = () => {
   main.querySelectorAll('.liveAv').forEach(b => b.onclick = () => go('streamer', {id:b.dataset.open}));
   bindPeople(main.querySelector('.ppl'));
   main.querySelectorAll('[data-hclip]').forEach(el => { const v = el.querySelector('video'); el.onmouseenter = () => v.play().catch(() => {}); el.onmouseleave = () => v.pause(); });
-  main.querySelectorAll('[data-hcplay]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.hcplay); c.views = (c.views || 0) + 1; save(); mediaDialog(c.title, `<video src="${esc(mediaSrc(c.src))}" controls autoplay style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>`); });
+  main.querySelectorAll('[data-hcplay]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.hcplay); clipPlayer(c); });
   if (D) Promise.all(core.slice(0, 9).map(p => liveInfo(p.id).catch(() => null))).then(r => { const n = r.filter(x => x?.live).length, el = $('liveNote'); if (!el) return; el.textContent = n ? `${n} live right now. Tap one to watch.` : 'Nobody from your groups is live right now.';
     const row = main.querySelector('.liveRow'); if (row) core.forEach((p, i) => { if (r[i]?.live) { const b = row.querySelector(`[data-open="${p.id}"]`); b.classList.add('isLive'); row.prepend(b); } }); });
 };
@@ -1261,7 +1332,7 @@ V.favs = () => {
 function addClipFile(f){
   if (!f || !f.path || S.clips.some(c => c.src.value === f.path)) return false;
   const g = f.folder ? S.games.find(x => x.name.toLowerCase() === String(f.folder).toLowerCase()) : null;
-  S.clips.unshift({id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title:String(f.name).replace(/\.[^.]+$/, ''), game:'', tag:g ? g.id : '', at:f.mtime || Date.now(), src:{type:'path', value:f.path}});
+  S.clips.unshift({id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title:String(f.name).replace(/\.[^.]+$/, ''), game:'', tag:g ? g.id : '', folder:String(f.folder || '').slice(0, 80), at:f.mtime || Date.now(), src:{type:'path', value:f.path}});
   return true;
 }
 let syncing = false;
@@ -1300,23 +1371,26 @@ let clipQ = '';
 V.clips = () => {
   const linked = D && set().clipsFolder;
   main.innerHTML = `<div class="head"><div><h2>Clips</h2><p>Your Medal clips and other recordings in one place. Hover to play, and use any clip as a game card background.</p></div>
-    <div class="row"><button class="btn-p" id="cMedal">${ic('bolt')} ${linked ? 'Medal connected' : 'Connect Medal'}</button><button class="btn-g" id="cAdd">${ic('plus')} Add video</button><button class="btn-g" id="cLink">${ic('link')} Add Medal link</button></div></div>
+    <div class="row"><button class="btn-p" id="cMedal">${ic('bolt')} ${linked ? 'Medal connected' : 'Connect Medal'}</button><button class="btn-g" id="cAdd">${ic('plus')} Add video</button><button class="btn-g" id="cLink">${ic('link')} Add Medal link</button><button class="btn-g" id="cMont">${ic('wand')} Make a montage</button></div></div>
     ${linked ? `<p class="note" style="margin:-8px 0 18px">${set().autoClips ? 'Watching' : 'Linked to'} ${esc(set().clipsFolder)}${set().autoClips ? '. New clips appear by themselves.' : '. Turn on auto-add in Settings.'}</p>` : ''}
     <input type="file" id="cFile" accept="video/mp4,video/webm,video/quicktime,video/*" multiple hidden>
     ${!D ? '<p class="note" style="margin:-8px 0 18px">In this preview, added videos last until you close the page. The desktop app keeps them and picks up new Medal clips by itself.</p>' : ''}
-    ${cowHTML()}
+    ${inboxHTML()}${cowHTML()}
     ${S.clips.length ? `<div class="sec"><h3>All clips</h3><span>${S.clips.length}</span><div class="pSearch" style="margin:0 0 0 auto;flex:1;max-width:340px">${ic('search')}<input id="cq" value="${esc(clipQ)}" placeholder="Search clips by name" autocomplete="off" aria-label="Search clips by name"></div></div><div class="grid" id="cGrid">${S.clips.map(c => clipCard(c)).join('')}</div><p class="hint" id="cNone" hidden>No clips match that name.</p>` : `<div class="empty">No clips yet. Connect Medal, or add a video file.</div>`}`;
   const cfilter = () => { const n = clipQ.toLowerCase().trim(); let shown = 0; main.querySelectorAll('#cGrid .clip').forEach(el => { const ok = !n || el.dataset.q.includes(n); el.hidden = !ok; if (ok) shown++; }); if ($('cNone')) $('cNone').hidden = shown > 0; };
   if ($('cq')) { $('cq').oninput = e => { clipQ = e.target.value; cfilter(); }; cfilter(); }
-  $('cMedal').onclick = medalDialog;
+  $('cMedal').onclick = medalDialog; $('cMont').onclick = () => go('montage');
+  main.querySelectorAll('[data-ibok]').forEach(b => b.onclick = () => { const it = INBOX.items.find(x => x.id === b.dataset.ibok); if (it) takeShare(it, true).then(rerender); });
+  main.querySelectorAll('[data-ibno]').forEach(b => b.onclick = () => { const it = INBOX.items.find(x => x.id === b.dataset.ibno); if (it) takeShare(it, false).then(rerender); });
+  if (D && ACC.signedIn && !inboxBusy && Date.now() - (V.clips.inboxAt || 0) > 30000) { V.clips.inboxAt = Date.now(); pollInbox(true); }
   $('cAdd').onclick = () => $('cFile').click();
   $('cFile').onchange = e => { for (const fl of e.target.files) { const path = D && D.pathForFile ? D.pathForFile(fl) : ''; S.clips.unshift({id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title:fl.name.replace(/\.[^.]+$/, ''), game:'', at:fl.lastModified || Date.now(), src:path ? {type:'path', value:path} : {type:'blob', value:URL.createObjectURL(fl)}}); } save(); rerender(); };
   $('cLink').onclick = () => openBox(`<div class="boxHead"><h3>Add a Medal link</h3></div><p class="hint">Paste the share link of a clip on medal.tv.</p><label for="mUrl">Clip link</label><input id="mUrl" placeholder="https://medal.tv/..."><label for="mT">Name</label><input id="mT" maxlength="60" placeholder="My best clip"><div class="end"><button class="btn-g" data-close>Cancel</button><button class="btn-p" id="mGo">Add clip</button></div>`, () => {
     $('mGo').onclick = () => { const u = $('mUrl').value.trim(); if (!/^https:\/\/(www\.)?medal\.tv\//i.test(u)) { toast('That needs to be a medal.tv link.'); return; } S.clips.unshift({id:'c' + Date.now().toString(36), title:$('mT').value.trim() || 'Medal clip', game:'', src:{type:'link', value:u}}); save(); closeBox(); rerender(); }; });
   main.querySelectorAll('.clip').forEach(el => { const v = el.querySelector('video'); if (v) { el.onmouseenter = () => v.play().catch(() => {}); el.onmouseleave = () => v.pause(); } });
   main.querySelectorAll('[data-cstar]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.cstar); c.star = !c.star; save(); blip(c.star ? 880 : 440); rerender(); });
-  if ($('cowPlay')) $('cowPlay').onclick = () => { const c = clipOfWeek(); if (c) { c.views = (c.views || 0) + 1; save(); mediaDialog('Clip of the week · ' + c.title, `<video src="${esc(mediaSrc(c.src))}" controls autoplay style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>`); } };
-  main.querySelectorAll('[data-cplay]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.cplay); c.views = (c.views || 0) + 1; save(); if (c.src.type === 'link') { window.open(c.src.value, '_blank', 'noopener'); return; } mediaDialog(c.title, `<video src="${esc(mediaSrc(c.src))}" controls autoplay style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>`); });
+  if ($('cowPlay')) $('cowPlay').onclick = () => { const c = clipOfWeek(); if (c) clipPlayer(c); };
+  main.querySelectorAll('[data-cplay]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.cplay); clipPlayer(c); });
   main.querySelectorAll('[data-cuse]').forEach(b => b.onclick = () => useClipDialog(b.dataset.cuse));
   main.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { const c = S.clips.find(x => x.id === b.dataset.cdel); S.clips = S.clips.filter(x => x !== c); save(); rerender(); toast('Clip removed from AZZARO. The file stays on your PC.', ['Undo', () => { S.clips.push(c); save(); rerender(); }]); });
 };
@@ -1335,7 +1409,7 @@ function clipCard(c){
   const src = mediaSrc(c.src), link = c.src.type === 'link';
   const gname = S.games.find(g => g.id === (c.tag || c.game))?.name || '';
   return `<div class="clip" data-q="${esc((c.title + ' ' + gname).toLowerCase())}">${link ? `<div class="ph"><div>${ic('play')}<p>Medal clip</p></div></div>` : src ? `<video muted loop playsinline preload="metadata" src="${esc(src)}"></video>` : placeholder('clips', 'Available in the desktop app')}
-    <div class="clipIn"><b>${esc(c.title)}<small>${esc(c.game ? 'Background for ' + (S.games.find(g => g.id === c.game)?.name || '') : c.tag ? (S.games.find(g => g.id === c.tag)?.name || '') : link ? 'medal.tv' : '')}</small></b>
+    <div class="clipIn"><b>${esc(c.title)}<small>${esc(c.from ? 'From ' + c.from : c.game ? 'Background for ' + (S.games.find(g => g.id === c.game)?.name || '') : c.tag ? (S.games.find(g => g.id === c.tag)?.name || '') : link ? 'medal.tv' : '')}</small></b>
     <button data-cstar="${esc(c.id)}" aria-pressed="${!!c.star}" aria-label="Star ${esc(c.title)}" style="${c.star ? 'color:#ff5c8a' : ''}">${ic('heart', !!c.star)}</button><button data-cplay="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${ic(link ? 'ext' : 'play', !link)}</button>${link ? '' : `<button data-cuse="${esc(c.id)}">Use on card</button>`}<button data-cdel="${esc(c.id)}" aria-label="Remove ${esc(c.title)}">${ic('trash')}</button></div></div>`;
 }
 function useClipDialog(cid){
@@ -1956,7 +2030,7 @@ $('lClose').onclick = closeLaunch;
 /* =============== one search for everything =============== */
 const q = $('q'), sug = $('sug'), ghost = $('ghost');
 let sel = -1, items = [], qTok = 0, remote = {tw:[], yt:[]};
-const PAGES = [['home','Home','home'],['games','Games','games'],['core','Groups','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
+const PAGES = [['home','Home','home'],['games','Games','games'],['core','Groups','core'],['feed','For you','feed'],['favs','Favorites','star'],['clips','Clips','clips'],['montage','Montage','wand'],['squad','Squad','squad'],['stats','Stats','stats'],['settings','Settings','settings']];
 const SET_INDEX = [['Tabs','Streamer groups, The Core, AMP, OTK, new tab, paste a code'],['Look','Theme, accent color, background, card size'],['Motion and sound','Animations, sounds, splash screen'],['Streamers','Archived streamers, stream previews'],['Games','Scan my PC, run setup again, Lunar Client, Riot Client, top game'],['Twitch','Connect Twitch, add the channels I follow'],['Live alerts','Go-live pop-ups, keep running by the clock'],['Discord','Show my game on Discord'],['Shortcuts and startup','Hotkey, start with Windows'],['Clips','Medal folder, add new clips by themselves'],['Your data','Share games, import games, reset']];
 const mScore = (text, n) => { const t = String(text || '').toLowerCase(), i = t.indexOf(n); return i < 0 ? 99 : i === 0 ? 0 : /[\s\-_:.]/.test(t[i - 1]) ? 1 : 2 + i / 100; };
 function streamerMatches(n, max = 7){
@@ -2015,9 +2089,7 @@ function updateGhost(v){
 }
 function closeSug(){ sug.hidden = true; ghost.innerHTML = ''; sel = -1; q.parentElement.setAttribute('aria-expanded', 'false'); }
 function playClip(c){
-  c.views = (c.views || 0) + 1; save();
-  if (c.src.type === 'link') { window.open(c.src.value, '_blank', 'noopener'); return; }
-  mediaDialog(c.title, `<video src="${esc(mediaSrc(c.src))}" controls autoplay style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>`);
+  clipPlayer(c);
 }
 function pick(i){
   const it = items[i]; if (!it) return; blip(700);
@@ -2133,6 +2205,476 @@ async function checkLive(first){
   if (first) { const on = ids.filter(id => liveSeen.get(id)); if (on.length) toast(`${on.map(id => streamer(id).name).join(', ')} ${on.length > 1 ? 'are' : 'is'} live right now.`, ['Watch', () => watchDialog(on[0])]); }
 }
 
+/* =============== 4.3: clip player, sharing, montage studio =============== */
+/* ---------- per-game vibes (from the TikTok research in MONTAGE-RESEARCH.md) ----------
+   layout: blur = the wide clip in the middle with a blurred, zoomed copy filling the top and bottom (the default),
+   crop = center 9:16 crop, bars = the wide clip on black. Grade is a canvas filter. trail = motion blur strength. */
+const MT_GAMES = [
+  {id:'r6', name:'Rainbow Six Siege', short:'R6', re:/rainbow|siege|\br6\b/i, color:'#ffb020'},
+  {id:'rl', name:'Rocket League', short:'Rocket League', re:/rocket/i, color:'#2fb8ff'},
+  {id:'fn', name:'Fortnite', short:'Fortnite', re:/fortnite/i, color:'#c77dff'},
+  {id:'val', name:'Valorant', short:'Valorant', re:/valorant/i, color:'#ff4655'}
+];
+const MT_VIBES = {
+  r6: [
+    {id:'chill', name:'Chill and slowed', def:true, desc:'Soft warm color, gentle blur, slow cuts every 4 beats', like:'Your own style', grade:'saturate(1.15) contrast(1.06) brightness(.97) sepia(.12)', trail:.32, glow:.12, pulse:.025, punch:.05, flash:0, beats:4, text:'soft', vignette:.45, songs:'slowed and reverb tracks', sw:['#3b2a20','#c9875a','#f1d6b8']},
+    {id:'warm', name:'Warm and blurry', desc:'Very saturated red and orange, heavy motion blur, flash on kills', like:'Like @plaxk', grade:'saturate(1.75) contrast(1.18) sepia(.22) hue-rotate(-10deg)', trail:.55, glow:.18, pulse:.04, punch:.09, flash:.35, beats:2, text:'bold', vignette:.35, songs:'slowed and reverb tracks', sw:['#5a0f05','#ff5a1f','#ffc06b']},
+    {id:'moody', name:'Dark and moody', desc:'Dim, glowing, a little sepia, with your name in chrome', like:'Like @6ftzao', grade:'saturate(.9) contrast(1.25) brightness(.84) sepia(.32)', trail:.45, glow:.35, pulse:.03, punch:.07, flash:.15, beats:4, text:'chrome', vignette:.6, songs:'slowed and reverb tracks', sw:['#0e0d0b','#5b4a36','#d9c29a']},
+    {id:'cine', name:'Cinematic', desc:'Wide black bars, cool color, slow pace and a quote', like:'Like the top R6 story edits', grade:'saturate(.85) contrast(1.15) brightness(.95) hue-rotate(8deg)', trail:.2, glow:.1, pulse:0, punch:.03, flash:0, beats:8, text:'quote', vignette:.5, cine:true, songs:'slow, atmospheric tracks', sw:['#05080c','#1e3a4f','#9fc3d6']}
+  ],
+  rl: [
+    {id:'golden', name:'Sharp golden', def:true, desc:'Crisp gold and teal color, big bold title', like:'Like @asaqq_', grade:'saturate(1.35) contrast(1.22) brightness(1.04) sepia(.1)', trail:.12, glow:.22, pulse:.035, punch:.07, flash:.2, beats:2, text:'bold', vignette:.25, songs:'slowed montagem tracks', sw:['#0b2b33','#1fb5a8','#ffcf5a']},
+    {id:'boxed', name:'Boxed with a caption', desc:'Natural color and a white TikTok-style caption', like:'Like @turrie.rl', grade:'saturate(1.05) contrast(1.04)', trail:0, glow:0, pulse:0, punch:.03, flash:0, beats:4, text:'caption', vignette:0, songs:'any song you like', sw:['#111','#3a7bd5','#ffffff']},
+    {id:'montagem', name:'Slowed montagem', desc:'Fast cuts on every second beat with a hard zoom', like:'Like the top Rocket League montages', grade:'saturate(1.2) contrast(1.12)', trail:.2, glow:.15, pulse:.06, punch:.1, flash:.25, beats:2, text:'bold', vignette:.3, songs:'Montagem Flauta Élfica (DJ Feld), Pelo Sombrio (Dj Arxmi), Mechanofolia (Super Slowed)', sw:['#14061f','#7b2cbf','#ff9e00']}
+  ],
+  fn: [
+    {id:'chill', name:'Chill and slowed', def:true, desc:'Soft bright color, gentle blur, slow cuts every 4 beats', like:'Your own style', grade:'saturate(1.2) contrast(1.04) brightness(1.02)', trail:.3, glow:.18, pulse:.025, punch:.05, flash:0, beats:4, text:'soft', vignette:.3, songs:'slowed and reverb tracks', sw:['#102a43','#6fb1fc','#e0f0ff']},
+    {id:'bright', name:'Bright and blurry', desc:'Punchy color, heavy motion blur and glow, flash on kills', like:'Like the top Fortnite montages', grade:'saturate(1.6) contrast(1.1) brightness(1.08)', trail:.55, glow:.35, pulse:.05, punch:.1, flash:.35, beats:2, text:'bold', vignette:.2, songs:'slowed and reverb tracks', sw:['#1b0b3b','#ff4fd8','#5ff2ff']},
+    {id:'crisp', name:'Crisp and clean', desc:'Sharp, true color, beat zooms and damage-number flashes', like:'Like @ziroeditor', grade:'saturate(1.25) contrast(1.12)', trail:.08, glow:.1, pulse:.05, punch:.08, flash:.3, beats:2, text:'bold', vignette:.15, songs:'any song you like', sw:['#0a1f0f','#38d26b','#f2ff7a']}
+  ],
+  val: [
+    {id:'clean', name:'Clean', def:true, desc:'True color with a light glow and calm cuts', like:'Like the top Valorant clips', grade:'saturate(1.12) contrast(1.1)', trail:.15, glow:.15, pulse:.03, punch:.06, flash:.15, beats:4, text:'soft', vignette:.3, songs:'any song you like', sw:['#0f1923','#ff4655','#ece8e1']},
+    {id:'cine', name:'Cinematic', desc:'Wide black bars, teal color and a quote', like:'Like the agent edits', grade:'saturate(.95) contrast(1.18) brightness(.94) hue-rotate(-12deg)', trail:.2, glow:.2, pulse:0, punch:.04, flash:0, beats:8, text:'quote', vignette:.55, cine:true, songs:'Only Us (VALORANT, Boys Noize)', sw:['#061218','#1f6f78','#b8f2e6']},
+    {id:'montagem', name:'Slowed montagem', desc:'Fast cuts on every second beat with a hard zoom', like:'Like @j48sonn', grade:'saturate(1.25) contrast(1.15)', trail:.25, glow:.2, pulse:.06, punch:.1, flash:.25, beats:2, text:'bold', vignette:.35, songs:'slowed montagem and funk tracks', sw:['#190a1f','#ff2e63','#ffd369']}
+  ]
+};
+const MT_LAYOUTS = [['blur','Blurred background','The whole clip in the middle, a blurred copy fills the top and bottom'],['crop','Center crop','Fills the screen, cuts off the sides'],['bars','Black bars','The whole clip on black']];
+const mtVibe = (g, v) => (MT_VIBES[g] || MT_VIBES.r6).find(x => x.id === v) || (MT_VIBES[g] || MT_VIBES.r6).find(x => x.def);
+const mtState = () => (S.mtg ||= {game:'r6', vibe:'', layout:'blur', mode:'beat', len:20, song:'', title:'', mark:true, clips:[]});
+const clipGame = c => { const gn = S.games.find(g => g.id === (c.tag || c.game))?.name || ''; const txt = [gn, c.folder || '', c.title || ''].join(' '); return MT_GAMES.find(g => g.re.test(txt))?.id || ''; };
+const fmtT = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
+const clipPath = c => c && c.src && c.src.type === 'path' ? c.src.value : '';
+
+/* ---------- audio analysis ---------- */
+let decCtx = null;
+async function decodeFile(url){
+  const buf = await (await fetch(url)).arrayBuffer();
+  decCtx ||= new OfflineAudioContext(1, 1, 22050);
+  return await decCtx.decodeAudioData(buf);
+}
+function monoOf(ab){ const n = ab.length, out = new Float32Array(n); for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) out[i] += d[i] / ab.numberOfChannels; } return out; }
+// Beat finder: low-passed energy flux, tempo by autocorrelation (prefers 70-160 BPM), then the best phase.
+function findBeats(ab){
+  const x = monoOf(ab), sr = ab.sampleRate, hop = 512, win = 1024, a = 1 - Math.exp(-2 * Math.PI * 180 / sr);
+  let y = 0; const lp = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { y += a * (x[i] - y); lp[i] = y; }
+  const nF = Math.floor((x.length - win) / hop); if (nF < 50) return null;
+  const eLo = new Float32Array(nF), eAll = new Float32Array(nF);
+  for (let f = 0; f < nF; f++) { let s1 = 0, s2 = 0; const o = f * hop; for (let i = 0; i < win; i += 2) { s1 += lp[o + i] * lp[o + i]; s2 += x[o + i] * x[o + i]; } eLo[f] = Math.log(1e-9 + s1); eAll[f] = Math.log(1e-9 + s2); }
+  const env = new Float32Array(nF); for (let f = 1; f < nF; f++) env[f] = Math.max(0, eLo[f] - eLo[f - 1]) + .5 * Math.max(0, eAll[f] - eAll[f - 1]);
+  const fps = sr / hop; let mean = 0; for (const v of env) mean += v; mean /= nF; for (let f = 0; f < nF; f++) env[f] = Math.max(0, env[f] - mean);
+  let best = 0, bestLag = Math.round(fps * 60 / 95);
+  for (let bpm = 60; bpm <= 180; bpm += .5) { const lag = fps * 60 / bpm; let s = 0; for (let f = 0; f + lag * 4 < nF; f += 2) { const i1 = Math.round(f + lag), i2 = Math.round(f + 2 * lag); s += env[f] * (env[i1] + .5 * env[i2]); }
+    const w = Math.exp(-.5 * Math.pow(Math.log2(bpm / 100) / .7, 2)); s *= w; if (s > best) { best = s; bestLag = lag; } }
+  let bpm = fps * 60 / bestLag;
+  let bestO = 0, bestS = -1; for (let o = 0; o < bestLag; o += .5) { let s = 0; for (let k = o; k < nF; k += bestLag) s += env[Math.round(k)] || 0; if (s > bestS) { bestS = s; bestO = o; } }
+  const beats = []; for (let k = bestO; k < nF; k += bestLag) beats.push(k / fps);
+  const loud = []; for (let s = 0; s < Math.floor(ab.duration); s++) { let e = 0, c = 0; for (let f = Math.floor(s * fps); f < Math.min(nF, (s + 1) * fps); f++) { e += eAll[f]; c++; } loud.push(c ? e / c : -99); }
+  return {bpm: Math.round(bpm * 10) / 10, beats, beat:60 / bpm, loud, dur:ab.duration};
+}
+// Highlight finder: gunshots and hits are short loud bursts. The best moment is the tightest, loudest run of them,
+// leaning toward the end of the clip because Medal saves the moments before you press the clip key.
+function findMoments(ab){
+  const x = monoOf(ab), sr = ab.sampleRate, hop = Math.round(sr * .05), n = Math.floor(x.length / hop); if (n < 10) return {dur:ab.duration, shots:[], peaks:[{t:ab.duration * .75, s:0}]};
+  const r = new Float32Array(n); for (let f = 0; f < n; f++) { let s = 0; for (let i = f * hop; i < (f + 1) * hop; i += 2) s += x[i] * x[i]; r[f] = Math.sqrt(s / (hop / 2)); }
+  const tr = new Float32Array(n), shots = [];
+  for (let f = 0; f < n; f++) { let s = 0, c = 0; for (let k = Math.max(0, f - 30); k < f - 1; k++) { s += r[k]; c++; } const base = c ? s / c : r[f]; tr[f] = Math.max(0, r[f] / (base + 1e-4) - 1.6); if (tr[f] > 0 && (f < 2 || tr[f] >= tr[f - 1]) && (f + 1 >= n || tr[f] >= tr[f + 1])) shots.push({t:f * .05, s:tr[f]}); }
+  const dur = ab.duration, sc = []; for (let f = 0; f < n; f++) { let s = 0; for (let k = Math.max(0, f - 20); k <= Math.min(n - 1, f + 10); k++) s += tr[k] * r[k]; sc.push(s * (.75 + .5 * (f * .05) / dur)); }
+  const peaks = []; const used = new Uint8Array(n);
+  for (let k = 0; k < 4; k++) { let bi = -1, bs = 0; for (let f = 0; f < n; f++) if (!used[f] && sc[f] > bs) { bs = sc[f]; bi = f; } if (bi < 0 || bs <= 0) break; const near = shots.filter(x => x.s > .6 && x.t >= bi * .05 - 1 && x.t <= bi * .05 + .5).pop(); peaks.push({t:near ? near.t : bi * .05, s:bs}); for (let f = Math.max(0, bi - 60); f < Math.min(n, bi + 60); f++) used[f] = 1; }
+  if (!peaks.length) peaks.push({t:dur * .75, s:0});
+  return {dur, shots:shots.filter(s => s.s > .6).map(s => s.t), peaks};
+}
+const momentCache = new Map(), beatCache = new Map();
+async function clipMoments(c){
+  const p = clipPath(c); if (momentCache.has(p)) return momentCache.get(p);
+  let m; try { m = findMoments(await decodeFile(D.mediaUrl(p))); } catch (e) { const dur = await videoDuration(p).catch(() => 20); m = {dur, shots:[], peaks:[{t:dur * .75, s:0}], noAudio:true}; }
+  momentCache.set(p, m); return m;
+}
+async function songBeats(song){
+  if (beatCache.has(song.path)) return beatCache.get(song.path);
+  const b = findBeats(await decodeFile(D.mediaUrl(song.path))); if (b) { song.bpm = b.bpm; song.dur = Math.round(b.dur); save(); }
+  beatCache.set(song.path, b); return b;
+}
+function videoDuration(p){ return new Promise((res, rej) => { const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; v.onloadedmetadata = () => res(v.duration || 0); v.onerror = rej; v.src = D.mediaUrl(p); }); }
+
+/* ---------- the plan: which part of which clip goes where ---------- */
+async function planEdit(o, onStep){
+  const vibe = mtVibe(o.game, o.vibe), song = (S.songs || []).find(s => s.id === o.song) || null;
+  const clips = o.clips.map(id => S.clips.find(c => c.id === id)).filter(c => c && clipPath(c));
+  if (!clips.length) throw new Error('pick at least one clip');
+  const info = [];
+  for (let i = 0; i < clips.length; i++) { onStep && onStep(`Finding the best moment in ${clips[i].title} (${i + 1} of ${clips.length})`); info.push({c:clips[i], m:await clipMoments(clips[i])}); }
+  let beats = null; if (song) { onStep && onStep(`Finding the beat in ${song.name}`); beats = await songBeats(song).catch(() => null); }
+  const B = beats ? beats.beat : 60 / 90, target = +o.len || 20, segs = [];
+  // song section: the loudest stretch, starting on a bar
+  const startOnBar = len => { if (!beats) return 0; const L = beats.loud; let bs = -1e9, bt = 0; for (let k = 0; k < beats.beats.length; k += 4) { const t0 = beats.beats[k]; if (t0 + len > beats.dur - .5) break; let s = 0, c = 0; for (let q = Math.floor(t0); q < Math.min(L.length, t0 + len); q++) { s += L[q]; c++; } s = c ? s / c : -1e9; if (s > bs) { bs = s; bt = t0; } } return bt; };
+  if (o.mode === 'single') {
+    const {c, m} = info[0], p = m.peaks[0].t, post = Math.min(4, Math.max(1.2, m.dur - p)), pre = Math.min(p, target - post), start = Math.max(0, p - pre), end = Math.min(m.dur, p + post);
+    let songAt = 0;
+    if (beats) { const drop = startOnBar(target) + 8 * B; songAt = Math.max(0, drop - (p - start)); const k = beats.beats.findIndex(t => t >= songAt + (p - start) - .01); if (k >= 0) songAt = Math.max(0, beats.beats[k] - (p - start)); if (songAt + (end - start) > beats.dur) songAt = Math.max(0, beats.dur - (end - start)); }
+    segs.push({clip:c.id, title:c.title, path:clipPath(c), from:start, len:end - start, at:0, kill:p - start, shots:m.shots.filter(t => t >= start && t <= end).map(t => t - start)});
+    return {segs, total:end - start, song, songAt, beat:B, beats:beats ? beats.beats.map(t => t - songAt).filter(t => t >= 0 && t <= end - start) : [], vibe, o};
+  }
+  // beat-cut montage
+  let per = Math.max(1, vibe.beats) * B; while (per < 1.4) per *= 2; while (per > 4.5 && per / 2 >= 1.4) per /= 2;
+  const n = Math.max(2, Math.round(target / per)), hit = per >= 2 * B ? B : 0;
+  const cands = []; info.forEach(({c, m}) => m.peaks.forEach((pk, r) => cands.push({c, m, pk, s:pk.s * (r ? .6 : 1) + (r ? 0 : 1e-6)})));
+  cands.sort((a, b) => b.s - a.s);
+  const pick = []; const perClip = new Map();
+  for (const x of cands) { if (pick.length >= n) break; const k = perClip.get(x.c.id) || 0; if (k >= Math.ceil(n / info.length)) continue; perClip.set(x.c.id, k + 1); pick.push(x); }
+  while (pick.length < n) pick.push(cands[pick.length % cands.length]);
+  const best = pick[0], second = pick[1], rest = pick.slice(2).sort((a, b) => (a.c.at || 0) - (b.c.at || 0));
+  const order = pick.length > 2 ? [second, ...rest, best] : pick.length === 2 ? [second, best] : [best];
+  for (let i = 1; i < order.length - 1; i++) if (order[i].c.id === order[i - 1].c.id) { const j = order.findIndex((x, q) => q > i && q < order.length - 1 && x.c.id !== order[i - 1].c.id && x.c.id !== (order[i + 1] || {}).c?.id); if (j > 0) [order[i], order[j]] = [order[j], order[i]]; }
+  const total = order.length * per, songAt = beats ? startOnBar(total) : 0;
+  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
+  const bt = beats ? beats.beats.map(t => t - songAt).filter(t => t >= -.01 && t <= total) : Array.from({length:Math.ceil(total / B)}, (_, i) => i * B);
+  return {segs, total, song, songAt, beat:B, beats:bt, vibe, o};
+}
+
+/* ---------- the renderer: draws the edit on a 9:16 canvas, and records it ---------- */
+let RENDER = null;
+function pickMime(){ for (const m of ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; return ''; }
+function mkVideo(){ const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.preload = 'auto'; v.playsInline = true; return v; }
+function loadVid(v, src, ms = 30000){ return new Promise(res => { let done = false; const ok = r => { if (done) return; done = true; res(r); }; v.addEventListener('loadeddata', () => ok(true), {once:true}); v.addEventListener('error', () => ok(false), {once:true}); setTimeout(() => ok(v.readyState >= 1), ms); v.dataset.src = src; v.src = src; v.load(); }); }
+function seekTo(v, src, t){ return new Promise(async res => { if (v.dataset.src !== src) await loadVid(v, src); let done = false; const ok = () => { if (done) return; done = true; res(); }; v.addEventListener('seeked', ok, {once:true}); setTimeout(ok, 3000); v.currentTime = Math.max(0, t); }); }
+async function runEdit(plan, opt){
+  const W = opt.w || 1080, H = opt.h || 1920, k = W / 1080, cv = opt.canvas, ctx = cv.getContext('2d', {alpha:false});
+  cv.width = W; cv.height = H;
+  const vb = plan.vibe, o = plan.o, layout = o.layout || 'blur';
+  const small = document.createElement('canvas'); small.width = Math.round(W / 12); small.height = Math.round(H / 12); const sx = small.getContext('2d');
+  const fg = document.createElement('canvas'); fg.width = W; fg.height = Math.round(W * 9 / 16) + 2; const fx = fg.getContext('2d');
+  const gl = document.createElement('canvas'); gl.width = Math.round(W / 8); gl.height = Math.round(fg.height / 8); const gx = gl.getContext('2d');
+  const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), master = ac.createGain(); master.connect(dest); if (opt.monitor !== false) master.connect(ac.destination);
+  // one player per clip file, all loaded before the edit starts, so every cut is ready in time
+  const files = [...new Set(plan.segs.map(s => s.path))], pool = new Map();
+  for (const f of files) { const v = mkVideo(), g = ac.createGain(); ac.createMediaElementSource(v).connect(g).connect(master); pool.set(f, {v, g}); }
+  let nLoaded = 0; opt.onStep && opt.onStep(`Loading ${files.length} clip${files.length === 1 ? '' : 's'}…`);
+  await Promise.all(files.map(f => loadVid(pool.get(f).v, D.mediaUrl(f)).then(r => { nLoaded++; opt.onStep && opt.onStep(`Loading clips (${nLoaded} of ${files.length})…`); return r; })));
+  const vids = [...pool.values()].map(x => x.v), vg = [...pool.values()].map(x => x.g), P = s => pool.get(s.path).v;
+  const gameVol = o.gameVol != null ? o.gameVol : plan.song ? (o.mode === 'single' ? .45 : .28) : 1;
+  let songSrc = null;
+  if (plan.song) { try { const ab = await (await fetch(D.mediaUrl(plan.song.path))).arrayBuffer(); const buf = await ac.decodeAudioData(ab); songSrc = ac.createBufferSource(); songSrc.buffer = buf; const sg = ac.createGain(); sg.gain.value = o.songVol != null ? o.songVol : .9; songSrc.connect(sg).connect(master); } catch (e) { songSrc = null; } }
+  const segs = plan.segs, total = plan.total;
+  await seekTo(P(segs[0]), D.mediaUrl(segs[0].path), segs[0].from); P(segs[0]).pause();
+  if (segs[1] && P(segs[1]) !== P(segs[0])) { await seekTo(P(segs[1]), D.mediaUrl(segs[1].path), segs[1].from); P(segs[1]).pause(); }
+  opt.onStep && opt.onStep('');
+  let rec = null, chunks = [], mime = '';
+  if (opt.record) { mime = pickMime(); const st = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => st.addTrack(t)); rec = new MediaRecorder(st, {mimeType:mime, videoBitsPerSecond:12e6, audioBitsPerSecond:192e3}); rec.ondataavailable = e => e.data.size && chunks.push(e.data); }
+  const vign = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, `rgba(0,0,0,${vb.vignette || 0})`);
+  let cur = 0, stopped = false, killAt = -9, lastCut = 0, shake = 0;
+  const kills = segs.map(s => s.at + s.kill), shots = segs.flatMap(s => s.shots.map(t => s.at + t)), beats = plan.beats || [];
+  const ease = (t, r) => t < 0 ? 0 : Math.exp(-t * r);
+  if (D.renderMode) D.renderMode(true);
+  await ac.resume(); const t0 = ac.currentTime + .15;
+  if (songSrc) songSrc.start(t0, plan.songAt || 0);
+  vg.forEach(g => g.gain.value = gameVol);
+  if (rec) rec.start(1000);
+  setTimeout(() => P(segs[0]).play().catch(() => {}), 150);
+  const draw = () => {
+    if (stopped) return;
+    const t = ac.currentTime - t0;
+    if (t >= total) { finish(); return; }
+    const sNext = segs[cur + 1];
+    if (sNext && t >= sNext.at - .02) { const pv = P(segs[cur]); cur++; const nv = P(sNext); if (nv === pv) { nv.currentTime = sNext.from; } else { pv.pause(); nv.play().catch(() => {}); } lastCut = sNext.at;
+      const s2 = segs[cur + 1]; if (s2 && P(s2) !== nv) { const v2 = P(s2); seekTo(v2, D.mediaUrl(s2.path), s2.from).then(() => { if (P(segs[cur]) !== v2) v2.pause(); }); } }
+    const v = P(segs[cur]), vw = v.videoWidth || 1920, vh = v.videoHeight || 1080, lt = t;
+    const lastKill = kills.filter(x => x <= lt).pop() ?? -9, lastShot = shots.filter(x => x <= lt).pop() ?? -9, lastBeat = beats.filter(x => x <= lt).pop() ?? -9;
+    const z = 1 + (vb.pulse || 0) * ease(lt - lastBeat, 7) + (vb.punch || 0) * ease(lt - lastKill, 5) + (vb.punch || 0) * .35 * ease(lt - lastShot, 12);
+    shake = (vb.punch || 0) * 60 * k * ease(lt - lastKill, 9);
+    const jx = shake ? (Math.random() - .5) * shake : 0, jy = shake ? (Math.random() - .5) * shake : 0;
+    // background
+    ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const ready = v.readyState >= 2;
+    if (ready) { // foreground frame with motion blur trail
+      fx.filter = vb.grade; fx.globalAlpha = Math.max(.25, 1 - (vb.trail || 0)); fx.drawImage(v, 0, 0, fg.width, fg.height); fx.globalAlpha = 1; fx.filter = 'none';
+      if (vb.glow) { gx.filter = 'blur(2px)'; gx.drawImage(fg, 0, 0, gl.width, gl.height); } }
+    if (layout === 'blur') { const bw = ready ? vw : fg.width, bh = ready ? vh : fg.height, sc = Math.max(small.width / bw, small.height / bh) * 1.15; sx.filter = (ready ? vb.grade : 'none') + ' blur(1px) brightness(.72)'; sx.drawImage(ready ? v : fg, (small.width - bw * sc) / 2, (small.height - bh * sc) / 2, bw * sc, bh * sc); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, H); }
+    if (layout === 'crop') { const sc = Math.max(W / fg.width, H / fg.height) * z, dw = fg.width * sc, dh = fg.height * sc; ctx.drawImage(fg, (W - dw) / 2 + jx, (H - dh) / 2 + jy, dw, dh); if (vb.glow) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = vb.glow * .6; ctx.drawImage(gl, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } }
+    else { const fs = layout === 'blur' ? .92 : 1, dw = W * fs * z, dh = dw * fg.height / fg.width, x0 = (W - dw) / 2 + jx, y0 = (H - dh) / 2 + jy;
+      ctx.save(); if (layout === 'blur') { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 40 * k; } ctx.beginPath(); const cy = H / 2, ch = Math.min(dh, W * fs * 9 / 16 * (vb.cine ? .76 : 1)); ctx.rect(0, cy - ch / 2, W, ch); ctx.clip(); ctx.drawImage(fg, x0, y0, dw, dh);
+      if (vb.glow) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = vb.glow * .6; ctx.drawImage(gl, x0, y0, dw, dh); } ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (vb.vignette) { ctx.fillStyle = vign; ctx.fillRect(0, 0, W, H); }
+    const fl = (vb.flash || 0) * ease(lt - lastKill, 9) + (o.mode === 'beat' && vb.flash ? vb.flash * .5 * ease(lt - lastCut, 14) : 0);
+    if (fl > .01) { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, fl)})`; ctx.fillRect(0, 0, W, H); }
+    drawText(ctx, W, H, k, vb, o, lt);
+    const fade = Math.min(1, lt / .35, (total - lt) / .5); if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - Math.max(0, fade)})`; ctx.fillRect(0, 0, W, H); }
+    if (total - lt < .5) master.gain.value = Math.max(0, (total - lt) / .5);
+    opt.onProgress && opt.onProgress(lt / total, lt);
+  };
+  const tick = setInterval(draw, 1000 / 30);
+  let resolveDone; const done = new Promise(r => resolveDone = r);
+  async function finish(){
+    if (stopped) return; stopped = true; clearInterval(tick); vids.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+    try { songSrc && songSrc.stop(); } catch (e) {}
+    if (rec && rec.state !== 'inactive') { await new Promise(r => { rec.onstop = r; rec.stop(); }); }
+    ac.close().catch(() => {}); if (D.renderMode) D.renderMode(false);
+    resolveDone(rec && !opt.cancelled ? {blob:new Blob(chunks, {type:mime.split(';')[0]}), ext:/mp4/.test(mime) ? 'mp4' : 'webm'} : null);
+  }
+  RENDER = {stop:() => { opt.cancelled = true; finish(); }};
+  const out = await done; RENDER = null; return out;
+}
+function drawText(ctx, W, H, k, vb, o, t){
+  const title = String(o.title || '').trim(), mark = o.mark && S.profile?.name ? '@' + S.profile.name.replace(/\s+/g, '').toLowerCase() : '';
+  const topY = H * .19, a = Math.min(1, t / .5);
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (title) {
+    if (vb.text === 'caption') { ctx.font = `700 ${52 * k}px "Segoe UI", system-ui, sans-serif`; const w = Math.min(W * .86, ctx.measureText(title).width + 56 * k), h = 92 * k; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, topY - h / 2, w, h, 18 * k); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillText(title, W / 2, topY, W * .8); }
+    else if (vb.text === 'quote') { ctx.font = `italic 600 ${58 * k}px Georgia, "Times New Roman", serif`; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18 * k; ctx.fillText(`“${title}”`, W / 2, topY, W * .86); }
+    else if (vb.text === 'chrome') { ctx.font = `900 ${78 * k}px "Arial Black", Impact, sans-serif`; const g = ctx.createLinearGradient(0, topY - 40 * k, 0, topY + 40 * k); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#9aa3ad'); g.addColorStop(.55, '#4b535c'); g.addColorStop(1, '#e8edf2'); ctx.fillStyle = g; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 14 * k; ctx.fillText(title.toUpperCase(), W / 2, topY, W * .88); }
+    else if (vb.text === 'soft') { ctx.font = `600 ${60 * k}px "Segoe UI", system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 20 * k; ctx.fillText(title.toLowerCase(), W / 2, topY, W * .86); }
+    else { ctx.font = `900 ${96 * k}px "Arial Black", Impact, sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = 12 * k; ctx.strokeStyle = '#000'; ctx.strokeText(title, W / 2, topY, W * .9); ctx.fillStyle = '#fff'; ctx.fillText(title, W / 2, topY, W * .9); }
+  }
+  if (mark) { ctx.shadowBlur = 0; ctx.globalAlpha = a * .75; ctx.font = `700 ${34 * k}px "Segoe UI", system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(mark, W / 2, H * .82); }
+  ctx.restore();
+}
+
+/* ---------- clip player ---------- */
+function clipPlayer(c, list){
+  if (!c) return; c.views = (c.views || 0) + 1; save();
+  if (c.src.type === 'link') { window.open(c.src.value, '_blank', 'noopener'); return; }
+  const src = mediaSrc(c.src); if (!src) { toast('This clip plays in the desktop app.'); return; }
+  list = (list || S.clips).filter(x => x.src.type !== 'link' && mediaSrc(x.src)); const idx = list.findIndex(x => x.id === c.id);
+  openBox(`<div class="cp" id="cp" tabindex="-1">
+   <div class="cpTop"><b>${esc(c.title)}</b><small>${esc(c.from ? 'From ' + c.from : c.at ? timeAgo(new Date(c.at).toISOString()) : '')}</small><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div>
+   <div class="cpStage" id="cpStage"><video id="cpV" src="${esc(src)}" autoplay playsinline preload="auto"></video><button class="cpBig" id="cpBig" aria-label="Play">${ic('play', 1)}</button></div>
+   <div class="cpBar"><div class="cpSeekW"><input type="range" id="cpSeek" min="0" max="1000" step="1" value="0" aria-label="Seek"><span class="cpTip" id="cpTip" hidden></span></div>
+    <div class="cpRow">
+     <button class="cpB" id="cpPrev" aria-label="Previous clip" ${idx > 0 ? '' : 'disabled'}>${ic('chevron')}</button>
+     <button class="cpB" id="cpBack" aria-label="Back 5 seconds"><span class="cpSk">-5</span></button>
+     <button class="cpB cpPlay" id="cpPlay" aria-label="Pause">${ic('play', 1)}</button>
+     <button class="cpB" id="cpFwd" aria-label="Forward 5 seconds"><span class="cpSk">+5</span></button>
+     <button class="cpB" id="cpNext" aria-label="Next clip" ${idx >= 0 && idx < list.length - 1 ? '' : 'disabled'}>${ic('chevron')}</button>
+     <span class="cpTime" id="cpTime">0:00 / 0:00</span>
+     <span style="flex:1"></span>
+     <select id="cpRate" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+     <input type="range" id="cpVol" min="0" max="1" step=".05" value="${esc(S.settings.clipVol ?? 1)}" aria-label="Volume" class="cpVol">
+     <button class="cpB wide" id="cpDl">${ic('down')} Download</button>
+     <button class="cpB wide" id="cpShare">${ic('up')} Send to a friend</button>
+     <button class="cpB" id="cpFull" aria-label="Fullscreen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+    </div></div></div>`, b => {
+    const v = $('cpV'), seek = $('cpSeek'), cp = $('cp'); let dragging = false;
+    v.volume = +(S.settings.clipVol ?? 1);
+    const paint = () => { const d = v.duration || 0, p = d ? v.currentTime / d : 0; if (!dragging) seek.value = Math.round(p * 1000); seek.style.setProperty('--p', (p * 100) + '%'); $('cpTime').textContent = `${fmtT(v.currentTime)} / ${fmtT(d)}`; const pl = !v.paused; $('cpPlay').innerHTML = pl ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : ic('play', 1); $('cpPlay').setAttribute('aria-label', pl ? 'Pause' : 'Play'); $('cpBig').hidden = pl; };
+    const toggle = () => v.paused ? v.play().catch(() => {}) : v.pause();
+    ['timeupdate','play','pause','loadedmetadata','seeked'].forEach(e => v.addEventListener(e, paint));
+    v.onclick = toggle; $('cpBig').onclick = toggle; $('cpPlay').onclick = toggle;
+    $('cpBack').onclick = () => { v.currentTime = Math.max(0, v.currentTime - 5); }; $('cpFwd').onclick = () => { v.currentTime = Math.min(v.duration || 0, v.currentTime + 5); };
+    seek.oninput = () => { dragging = true; const t = seek.value / 1000 * (v.duration || 0); v.currentTime = t; seek.style.setProperty('--p', (seek.value / 10) + '%'); $('cpTime').textContent = `${fmtT(t)} / ${fmtT(v.duration)}`; };
+    seek.onchange = () => { dragging = false; };
+    seek.onmousemove = e => { const r = seek.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); const tp = $('cpTip'); tp.hidden = false; tp.textContent = fmtT(p * (v.duration || 0)); tp.style.left = (p * 100) + '%'; }; seek.onmouseleave = () => $('cpTip').hidden = true;
+    $('cpRate').onchange = e => v.playbackRate = +e.target.value;
+    $('cpVol').oninput = e => { v.volume = +e.target.value; S.settings.clipVol = v.volume; save(); };
+    $('cpFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : cp.requestFullscreen().catch(() => {});
+    $('cpPrev').onclick = () => { if (idx > 0) clipPlayer(list[idx - 1], list); };
+    $('cpNext').onclick = () => { if (idx < list.length - 1) clipPlayer(list[idx + 1], list); };
+    $('cpDl').onclick = async () => { if (!D) { const a = document.createElement('a'); a.href = src; a.download = c.title + '.mp4'; a.click(); return; } const r = await D.saveClipCopy(clipPath(c), c.title); if (r.ok) toast('Saved a copy.', ['Show', () => D.showInFolder(r.path)]); else if (!r.canceled) toast(`Couldn't save it: ${r.error}.`); };
+    $('cpShare').onclick = () => { const at = v.currentTime; v.pause(); shareDialog(c, at); };
+    cp.onkeydown = e => { if (e.target.tagName === 'SELECT') return; const key = e.key.toLowerCase();
+      if (key === ' ' || key === 'k') { e.preventDefault(); toggle(); } else if (key === 'arrowleft' || key === 'j') { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - (key === 'j' ? 10 : 5)); } else if (key === 'arrowright' || key === 'l') { e.preventDefault(); v.currentTime = Math.min(v.duration || 0, v.currentTime + (key === 'l' ? 10 : 5)); }
+      else if (key === 'f') cp.requestFullscreen?.().catch(() => {}); else if (key === 'm') v.muted = !v.muted; else if (key === ',') { v.pause(); v.currentTime -= 1 / 60; } else if (key === '.') { v.pause(); v.currentTime += 1 / 60; } };
+    cp.focus(); paint();
+    onClose = () => { v.pause(); v.removeAttribute('src'); v.load(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  }, true);
+  $('dlgBox').classList.add('cpBox');
+}
+
+/* ---------- send a clip to a friend (it lands in their AZZARO) ---------- */
+async function shrinkClip(p, start, len, onP){
+  const v = mkVideo(); await seekTo(v, D.mediaUrl(p), start); const vw = v.videoWidth || 1920, vh = v.videoHeight || 1080, sc = Math.min(1, 1280 / vw);
+  const cv = document.createElement('canvas'); cv.width = Math.round(vw * sc / 2) * 2; cv.height = Math.round(vh * sc / 2) * 2; const x = cv.getContext('2d', {alpha:false});
+  const ac = new AudioContext(), dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dest);
+  const mime = pickMime(), st = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => st.addTrack(t));
+  const rec = new MediaRecorder(st, {mimeType:mime, videoBitsPerSecond:4.5e6, audioBitsPerSecond:128e3}), ch = []; rec.ondataavailable = e => e.data.size && ch.push(e.data);
+  if (D.renderMode) D.renderMode(true);
+  rec.start(1000); await v.play().catch(() => {});
+  await new Promise(res => { const tk = setInterval(() => { x.drawImage(v, 0, 0, cv.width, cv.height); const d = v.currentTime - start; onP && onP(Math.min(1, d / len)); if (d >= len || v.ended) { clearInterval(tk); res(); } }, 1000 / 30); });
+  v.pause(); await new Promise(r => { rec.onstop = r; rec.stop(); }); ac.close().catch(() => {}); if (D.renderMode) D.renderMode(false);
+  return {bytes:new Uint8Array(await new Blob(ch).arrayBuffer()), ext:/mp4/.test(mime) ? 'mp4' : 'webm'};
+}
+function shareDialog(c, at){
+  if (!D || !D.fb) { toast('Sending clips works in the desktop app.'); return; }
+  if (!ACC.signedIn) { toast('Sign in to your AZZARO account in Squad to send clips.', ['Sign in', () => accountDialog('in')]); return; }
+  if (!CF.list.length) { toast('Add a friend in Squad first, then you can send them clips.', ['Squad', () => { closeBox(); go('squad'); }]); return; }
+  let to = '';
+  openBox(`<div class="boxHead"><h3>Send "${esc(c.title)}"</h3><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div>
+   <p class="hint">It shows up inside their AZZARO, in Clips. Clips over 25 MB are shrunk to 720p first, keeping 30 seconds around where you paused.</p>
+   <div class="shList">${CF.list.map(u => { const fs = friendState(u.uid); return `<button class="shF" data-to="${esc(u.uid)}"><span class="fav onl${fs.on ? ' on' : ''}">${avatarSVG(cleanAv(u.av), 40)}</span><span><b>${esc(u.name)}</b><small>${esc(fs.label)}</small></span></button>`; }).join('')}</div>
+   <div class="pbar" id="shBarW" hidden><i id="shBar" style="transition:none"></i></div><p class="hint" id="shMsg" role="status"></p>
+   <div class="end"><button class="btn-g" data-close>Cancel</button><button class="btn-p" id="shGo" disabled>Send</button></div>`, b => {
+    b.querySelectorAll('[data-to]').forEach(x => x.onclick = () => { to = x.dataset.to; b.querySelectorAll('[data-to]').forEach(y => y.classList.toggle('on', y === x)); $('shGo').disabled = false; });
+    $('shGo').onclick = async () => {
+      const friend = CF.list.find(u => u.uid === to); if (!friend) return; const btn = $('shGo'); btn.disabled = true; const msg = t => { if ($('shMsg')) $('shMsg').textContent = t; }, bar = p => { if ($('shBar')) { $('shBarW').hidden = false; $('shBar').style.width = (p * 100) + '%'; } };
+      const base = {to, name:c.title, game:S.games.find(g => g.id === (c.tag || c.game))?.name || '', fromName:S.profile.name};
+      const off = D.onShareProgress ? null : null; let lastN = 0; D.onShareProgress?.(p => { lastN = p.n; bar(.5 + .5 * p.done / p.n); msg(`Uploading ${p.done} of ${p.n}…`); });
+      msg('Sending…'); bar(.05);
+      let r = await D.fb.shareClip({...base, path:clipPath(c), ext:(clipPath(c).split('.').pop() || 'mp4').toLowerCase()});
+      if (r && r.tooBig) { const dur = await videoDuration(clipPath(c)).catch(() => 30), len = Math.min(30, dur), st = Math.max(0, Math.min(dur - len, (at || 0) - len / 2));
+        msg('Shrinking the clip so it sends quickly…'); const sm = await shrinkClip(clipPath(c), st, len, p => bar(p * .5)).catch(() => null); if (!sm) { msg("Couldn't shrink that clip."); btn.disabled = false; return; }
+        r = await D.fb.shareClip({...base, bytes:sm.bytes, ext:sm.ext}); }
+      if (!$('shGo')) return;
+      if (!r.ok) { msg(`It didn't send: ${r.error}.`); btn.disabled = false; return; }
+      closeBox(); toast(`Sent to ${friend.name}. It'll show up in their AZZARO.`);
+    };
+  });
+}
+let inboxT, inboxBusy = false; const INBOX = {items:[], err:''};
+async function pollInbox(force){
+  clearTimeout(inboxT); inboxT = setTimeout(() => pollInbox(false), 180000);
+  if (!D || !D.fb || !ACC.signedIn || inboxBusy || GAME.on || playing.size || (!force && document.hidden)) return;
+  inboxBusy = true;
+  try { const r = await D.fb.inbox(); INBOX.err = r.ok ? '' : r.error || ''; INBOX.items = r.items || [];
+    for (const it of [...INBOX.items]) { if (!CF.list.some(u => u.uid === it.from)) continue; await takeShare(it, true); }
+    if (S.view === 'clips') rerender();
+  } catch (e) {} inboxBusy = false;
+}
+async function takeShare(it, keep){
+  const r = await D.fb.takeShare(it.id, keep); INBOX.items = INBOX.items.filter(x => x.id !== it.id);
+  if (!keep) return; if (!r.ok) { toast(`A clip from ${it.fromName || 'a friend'} didn't download: ${r.error}.`); return; }
+  const c = {id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title:it.name || r.name, from:it.fromName || 'a friend', game:'', tag:S.games.find(g => g.name === it.game)?.id || '', at:Date.now(), src:{type:'path', value:r.path}};
+  S.clips.unshift(c); save(); blip(900, .1); toast(`${c.from} sent you a clip: ${c.title}`, ['Watch', () => clipPlayer(c)]);
+}
+function inboxHTML(){
+  const fr = S.clips.filter(c => c.from).slice(0, 12), wait = INBOX.items;
+  if (!fr.length && !wait.length && !INBOX.err) return '';
+  return `<div class="sec"><h3>From friends</h3><span>${fr.length}</span></div>
+   ${INBOX.err ? `<p class="note">Receiving clips needs one more step: ${esc(INBOX.err)}.</p>` : ''}
+   ${wait.map(it => `<div class="sw"><span>${esc(it.fromName || 'Someone')} wants to send you "${esc(it.name)}"<small>They're not in your friends list yet</small></span><div class="row"><button class="btn-g" data-ibno="${esc(it.id)}">Delete</button><button class="btn-p" data-ibok="${esc(it.id)}">Save clip</button></div></div>`).join('')}
+   ${fr.length ? `<div class="grid">${fr.map(c => clipCard(c)).join('')}</div>` : ''}<div style="height:18px"></div>`;
+}
+
+/* ---------- songs library ---------- */
+async function addSongs(paths){
+  const got = paths ? await D.importSongs(paths) : await D.pickSongs();
+  if (!got || !got.length) { if (paths) toast('Those files are not songs AZZARO can use. Try MP3, WAV, M4A, OGG or FLAC.'); return; }
+  S.songs = [...got.map(s => ({...s, vibe:''})), ...(S.songs || [])]; mtState().song ||= got[0].id; save(); rerender(); toast(got.length === 1 ? `Added ${got[0].name}. You can rename it.` : `Added ${got.length} songs.`);
+}
+let songPrev = null;
+function previewSong(s, btn){ if (songPrev) { songPrev.pause(); const was = songPrev.dataset.id; songPrev = null; document.querySelectorAll('[data-sgplay]').forEach(b => b.innerHTML = ic('play', 1)); if (was === s.id) return; } songPrev = new Audio(D.mediaUrl(s.path)); songPrev.dataset.id = s.id; songPrev.volume = .8; songPrev.play().catch(() => {}); btn.innerHTML = ic('x'); songPrev.onended = () => { btn.innerHTML = ic('play', 1); songPrev = null; }; }
+
+/* ---------- the Montage page ---------- */
+let MT_PLAN = null, MT_BUSY = '', MT_OUT = null;
+V.montage = () => {
+  const m = mtState(), g = MT_GAMES.find(x => x.id === m.game) || MT_GAMES[0], vibes = MT_VIBES[g.id], vb = mtVibe(g.id, m.vibe);
+  if (!m.vibe || !vibes.some(x => x.id === m.vibe)) m.vibe = vb.id;
+  const pool = S.clips.filter(c => clipPath(c)), forGame = pool.filter(c => clipGame(c) === g.id), shown = m.allClips || !forGame.length ? pool : forGame;
+  m.clips = (m.clips || []).filter(id => pool.some(c => c.id === id));
+  const songs = S.songs || [], single = m.mode === 'single';
+  const step = (n, t, sub) => `<div class="mtStepH"><span class="mtN">${n}</span><div><h3>${t}</h3>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
+  main.innerHTML = `<div class="head"><div><h2>Montage</h2><p>Pick a game and a vibe, and AZZARO makes a tall TikTok edit from your clips.</p></div></div>
+   ${!D ? '<p class="note" style="margin:-8px 0 18px">Making montages works in the desktop app, where AZZARO can reach your clips and songs.</p>' : ''}
+   <div class="mtWrap">
+   <section class="card mtStep">${step(1, 'Game')}<div class="mtGames">${MT_GAMES.map(x => `<button class="mtGame${x.id === g.id ? ' on' : ''}" data-mg="${x.id}" style="--c:${x.color}"><b>${esc(x.short)}</b><small>${S.clips.filter(c => clipGame(c) === x.id).length} clips</small></button>`).join('')}</div></section>
+   <section class="card mtStep">${step(2, 'Vibe and style', 'This sets the color, blur, text and how fast it cuts.')}
+    <div class="mtVibes">${vibes.map(x => `<button class="mtVibe${x.id === vb.id ? ' on' : ''}" data-mv="${x.id}"><span class="mtSw" style="background:linear-gradient(135deg,${x.sw.join(',')})"></span><b>${esc(x.name)}${x.def ? ' <em>Default</em>' : ''}</b><small>${esc(x.desc)}</small><i>${esc(x.like)}</i></button>`).join('')}</div>
+    <label class="mtLbl">Layout</label><div class="seg mtSeg">${MT_LAYOUTS.map(([id, n, d]) => `<button data-ml="${id}" class="${(m.layout || 'blur') === id ? 'on' : ''}" title="${esc(d)}">${esc(n)}${id === 'blur' ? ' <em>Default</em>' : ''}</button>`).join('')}</div>
+    <div class="mtLook"><canvas id="mtLook" width="270" height="480" aria-label="How the layout looks"></canvas><div><p class="hint" style="margin-top:0">${esc((MT_LAYOUTS.find(x => x[0] === (m.layout || 'blur')) || MT_LAYOUTS[0])[2])}.</p><label for="mtTitle" class="mtLbl">Text at the top (optional)</label><input id="mtTitle" maxlength="40" value="${esc(m.title || '')}" placeholder="${esc(vb.text === 'quote' ? 'A line for the quote' : 'Like: clean 1v3')}"><label class="mtChk"><input type="checkbox" id="mtMark" ${m.mark ? 'checked' : ''}> Put my name on it${S.profile?.name ? ` (@${esc(S.profile.name.replace(/\s+/g, '').toLowerCase())})` : ''}</label></div></div>
+   </section>
+   <section class="card mtStep">${step(3, 'Edit type')}
+    <div class="mtModes"><button class="mtMode${single ? ' on' : ''}" data-mm="single"><b>Single clip</b><small>One clip from start to finish, with the best moment on a beat. Like your four editors.</small></button><button class="mtMode${!single ? ' on' : ''}" data-mm="beat"><b>Beat-cut montage</b><small>Several clips cut to the beat, each kill landing on a beat.</small></button></div>
+    <label class="mtLbl">Length</label><div class="seg mtSeg">${[15, 20, 30, 45].map(n => `<button data-mlen="${n}" class="${+m.len === n ? 'on' : ''}">${n} seconds</button>`).join('')}</div>
+   </section>
+   <section class="card mtStep" id="mtSongs">${step(4, 'Song', 'From your own library. Drop audio files here, or add them. Nothing is downloaded.')}
+    <div class="mtSongs">
+     <label class="mtSong${!m.song ? ' on' : ''}"><input type="radio" name="mts" value="" ${!m.song ? 'checked' : ''}><span><b>No song</b><small>Use the game sound only</small></span></label>
+     ${songs.map(s => `<label class="mtSong${m.song === s.id ? ' on' : ''}"><input type="radio" name="mts" value="${esc(s.id)}" ${m.song === s.id ? 'checked' : ''}><span><input class="mtSName" data-sgname="${esc(s.id)}" value="${esc(s.name)}" maxlength="50" aria-label="Song name"><small>${s.bpm ? `${Math.round(s.bpm)} BPM` : 'Beat found when you use it'}${s.dur ? ` · ${fmtT(s.dur)}` : ''}</small></span><button class="btn-g btn-i" data-sgplay="${esc(s.id)}" aria-label="Play ${esc(s.name)}">${ic('play', 1)}</button><button class="btn-g btn-i" data-sgdel="${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${ic('trash')}</button></label>`).join('')}
+    </div>
+    <div class="mtDrop" id="mtDrop">${ic('up')} Drop songs here, or <button class="btn-g" id="mtAddSong">Add songs</button></div>
+    <p class="hint">Ideas for ${esc(vb.name.toLowerCase())}: ${esc(vb.songs)}.</p>
+   </section>
+   <section class="card mtStep">${step(5, single ? 'Clip' : 'Clips', single ? 'Pick the one clip to edit.' : 'Pick the clips to use. AZZARO finds the best moment in each.')}
+    <div class="row" style="margin-bottom:10px"><span class="hint" style="margin:0">${forGame.length ? `${forGame.length} ${esc(g.short)} clip${forGame.length === 1 ? '' : 's'}` : `No clips are marked as ${esc(g.short)} yet, so all clips show`}</span>${forGame.length ? `<label class="mtChk" style="margin-left:auto"><input type="checkbox" id="mtAll" ${m.allClips ? 'checked' : ''}> Show all clips</label>` : ''}${!single ? `<button class="btn-g" id="mtAuto">Pick the newest 6</button>` : ''}</div>
+    ${shown.length ? `<div class="mtClips">${shown.slice(0, 60).map(c => { const on = m.clips.includes(c.id); return `<button class="mtClip${on ? ' on' : ''}" data-mc="${esc(c.id)}"><video muted preload="metadata" src="${esc(mediaSrc(c.src))}#t=1"></video><b>${esc(c.title)}</b>${on && !single ? `<em>${m.clips.indexOf(c.id) + 1}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty">No clips yet. Connect Medal in Clips first. <button class="btn-g" data-go="clips">Clips</button></div>`}
+   </section>
+   <section class="card mtStep" id="mtReview">${step(6, 'Review and render', 'Check the moments it picked, swap or drop any, then render.')}
+    <div id="mtPlan">${planHTML()}</div>
+    <div class="row mtGoRow"><button class="btn-g" id="mtFind" ${m.clips.length && D ? '' : 'disabled'}>${ic('wand')} ${MT_PLAN ? 'Pick again' : 'Find the best moments'}</button><button class="btn-g" id="mtPrev" ${MT_PLAN ? '' : 'disabled'}>${ic('play', 1)} Preview</button><button class="btn-p" id="mtRender" ${MT_PLAN ? '' : 'disabled'}>${ic('film')} Render the video</button></div>
+    <p class="hint" id="mtMsg" role="status">${esc(MT_BUSY)}</p><div class="pbar" id="mtBarW" hidden><i id="mtBar" style="transition:none"></i></div>
+    <div class="mtStage" id="mtStage" hidden><canvas id="mtCanvas"></canvas><button class="btn-g" id="mtStop">Stop</button></div>
+    ${MT_OUT ? outHTML() : ''}
+   </section>
+   ${(S.montages || []).length ? `<section class="card mtStep">${step('', 'Your montages')}<div class="mtClips">${S.montages.slice(0, 12).map(x => `<button class="mtClip" data-mo="${esc(x.id)}"><video muted preload="metadata" src="${esc(D ? D.mediaUrl(x.path) : '')}#t=1"></video><b>${esc(x.name)}</b></button>`).join('')}</div></section>` : ''}
+   </div>`;
+  bindMontage();
+  drawLook();
+};
+function planHTML(){
+  if (!MT_PLAN) return `<p class="hint">Pick your clips above, then press Find the best moments.</p>`;
+  const p = MT_PLAN;
+  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}. The marker shows where the kill lands${p.song ? ' on the beat' : ''}.</p>
+   <ol class="mtSegs">${p.segs.map((s, i) => `<li><video muted preload="metadata" src="${esc(D ? D.mediaUrl(s.path) : '')}#t=${(s.from + s.kill).toFixed(2)}"></video><div><b>${esc(s.title)}</b><small>${fmtT(s.from)} to ${fmtT(s.from + s.len)} · kill at ${fmtT(s.from + s.kill)}</small><span class="mtTL"><i style="left:${Math.min(100, s.kill / s.len * 100)}%"></i></span></div>
+     <div class="row"><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`).join('')}</ol>`;
+}
+function outHTML(){ return `<div class="mtOut"><video src="${esc(D.mediaUrl(MT_OUT.path))}" controls playsinline></video><div><h3>Your montage is ready</h3><p class="hint">Saved as ${esc(MT_OUT.name)} in Videos, AZZARO, Montages. Upload it to TikTok from there.</p><div class="row"><button class="btn-p" id="mtShow">${ic('folder')} Show in folder</button><button class="btn-g" id="mtSend">${ic('up')} Send to a friend</button></div></div></div>`; }
+function retime(p){ const per = p.o.mode === 'single' ? null : p.segs[0]?.len; let at = 0; p.segs.forEach(s => { s.at = at; at += s.len; }); p.total = at; if (per && p.beat) p.beats = Array.from({length:Math.ceil(p.total / p.beat) + 1}, (_, i) => i * p.beat).filter(t => t <= p.total); }
+function bindMontage(){
+  const m = mtState(), re = () => { save(); rerender(); }, replan = () => { MT_PLAN = null; MT_OUT = null; };
+  main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  main.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { if (m.game === b.dataset.mg) return; m.game = b.dataset.mg; m.vibe = ''; m.clips = []; replan(); sfx('nav'); re(); });
+  main.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { m.vibe = b.dataset.mv; if (MT_PLAN) MT_PLAN.vibe = mtVibe(m.game, m.vibe); sfx(); re(); });
+  main.querySelectorAll('[data-ml]').forEach(b => b.onclick = () => { m.layout = b.dataset.ml; sfx(); re(); });
+  main.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { if (m.mode === b.dataset.mm) return; m.mode = b.dataset.mm; if (m.mode === 'single') m.clips = m.clips.slice(0, 1); replan(); sfx(); re(); });
+  main.querySelectorAll('[data-mlen]').forEach(b => b.onclick = () => { m.len = +b.dataset.mlen; replan(); re(); });
+  $('mtTitle').oninput = e => { m.title = e.target.value; save(); drawLook(); }; $('mtMark').onchange = e => { m.mark = e.target.checked; save(); drawLook(); };
+  main.querySelectorAll('input[name=mts]').forEach(r => r.onchange = () => { m.song = r.value; replan(); re(); });
+  main.querySelectorAll('[data-sgname]').forEach(i => { i.onclick = e => e.preventDefault(); i.onchange = () => { const s = S.songs.find(x => x.id === i.dataset.sgname); if (s) { s.name = i.value.trim().slice(0, 50) || s.name; save(); } }; });
+  main.querySelectorAll('[data-sgplay]').forEach(b => b.onclick = e => { e.preventDefault(); const s = S.songs.find(x => x.id === b.dataset.sgplay); if (s && D) previewSong(s, b); });
+  main.querySelectorAll('[data-sgdel]').forEach(b => b.onclick = e => { e.preventDefault(); const s = S.songs.find(x => x.id === b.dataset.sgdel); if (!s) return; S.songs = S.songs.filter(x => x !== s); if (m.song === s.id) m.song = ''; D && D.removeSong(s.path); replan(); re(); toast(`Removed ${s.name}.`); });
+  if ($('mtAddSong')) $('mtAddSong').onclick = () => D ? addSongs() : toast('Adding songs works in the desktop app.');
+  const dz = $('mtSongs'); dz.ondragover = e => { e.preventDefault(); $('mtDrop').classList.add('over'); }; dz.ondragleave = () => $('mtDrop').classList.remove('over');
+  dz.ondrop = e => { e.preventDefault(); $('mtDrop').classList.remove('over'); if (!D) return; const ps = [...e.dataTransfer.files].map(f => D.pathForFile(f)).filter(Boolean); if (ps.length) addSongs(ps); };
+  if ($('mtAll')) $('mtAll').onchange = e => { m.allClips = e.target.checked; re(); };
+  if ($('mtAuto')) $('mtAuto').onclick = () => { const g = m.game, pool = S.clips.filter(c => clipPath(c) && (m.allClips || clipGame(c) === g)); const list = (pool.length ? pool : S.clips.filter(c => clipPath(c))).slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 6); m.clips = list.map(c => c.id); replan(); re(); };
+  main.querySelectorAll('[data-mc]').forEach(b => { const v = b.querySelector('video'); b.onmouseenter = () => v && v.play().catch(() => {}); b.onmouseleave = () => v && v.pause();
+    b.onclick = () => { const id = b.dataset.mc; if (m.mode === 'single') m.clips = [id]; else m.clips = m.clips.includes(id) ? m.clips.filter(x => x !== id) : [...m.clips, id].slice(0, 20); replan(); sfx(); re(); }; });
+  main.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { const x = S.montages.find(y => y.id === b.dataset.mo); if (x) clipPlayer({id:x.id, title:x.name, at:x.at, src:{type:'path', value:x.path}}, S.montages.map(y => ({id:y.id, title:y.name, at:y.at, src:{type:'path', value:y.path}}))); });
+  const msg = t => { MT_BUSY = t; if ($('mtMsg')) $('mtMsg').textContent = t; };
+  $('mtFind').onclick = async () => { const b = $('mtFind'); b.disabled = true; MT_OUT = null; try { MT_PLAN = await planEdit({...m}, msg); msg(''); } catch (e) { msg(`Couldn't plan it: ${e.message || e}.`); } rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); };
+  main.querySelectorAll('[data-sup]').forEach(b => b.onclick = () => { const i = +b.dataset.sup, s = MT_PLAN.segs; [s[i - 1], s[i]] = [s[i], s[i - 1]]; retime(MT_PLAN); rerender(); });
+  main.querySelectorAll('[data-sdn]').forEach(b => b.onclick = () => { const i = +b.dataset.sdn, s = MT_PLAN.segs; [s[i + 1], s[i]] = [s[i], s[i + 1]]; retime(MT_PLAN); rerender(); });
+  main.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { MT_PLAN.segs.splice(+b.dataset.sdel, 1); retime(MT_PLAN); rerender(); });
+  main.querySelectorAll('[data-sswap]').forEach(b => b.onclick = () => swapDialog(+b.dataset.sswap));
+  const stage = (on) => { $('mtStage').hidden = !on; $('mtBarW').hidden = !on; ['mtFind','mtPrev','mtRender'].forEach(id => $(id).disabled = on); };
+  const play = async record => {
+    if (!MT_PLAN || RENDER) return; if (GAME.on || playing.size) { toast('Close your game first. Rendering uses your PC while it runs.'); return; }
+    MT_PLAN.vibe = mtVibe(m.game, m.vibe); MT_PLAN.o = {...MT_PLAN.o, layout:m.layout, title:m.title, mark:m.mark, vibe:m.vibe};
+    stage(true); msg(record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview');
+    const cv = $('mtCanvas'); let out = null;
+    try { out = await runEdit(MT_PLAN, {canvas:cv, record, w:record ? 1080 : 540, h:record ? 1920 : 960, onStep:t => msg(t || (record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview')), onProgress:p => { if ($('mtBar')) $('mtBar').style.width = (p * 100) + '%'; }}); }
+    catch (e) { msg(`That didn't work: ${e.message || e}.`); stage(false); return; }
+    if (!$('mtStage')) return; stage(false);
+    if (record && out && out.blob.size) { msg('Saving…'); const nm = (m.title || `${MT_GAMES.find(x => x.id === m.game).short} ${mtVibe(m.game, m.vibe).name}`).slice(0, 50);
+      const r = await D.saveMontage(new Uint8Array(await out.blob.arrayBuffer()), nm, out.ext); if (!r.ok) { msg(`Couldn't save it: ${r.error}.`); return; }
+      MT_OUT = r; (S.montages ||= []).unshift({id:'m' + Date.now().toString(36), name:r.name.replace(/\.\w+$/, ''), path:r.path, game:m.game, vibe:m.vibe, at:Date.now()}); save(); msg(''); blip(990, .12); rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); toast('Your montage is ready.'); }
+    else msg('');
+  };
+  $('mtPrev').onclick = () => play(false); $('mtRender').onclick = () => play(true); $('mtStop').onclick = () => RENDER && RENDER.stop();
+  if ($('mtShow')) $('mtShow').onclick = () => D.showInFolder(MT_OUT.path);
+  if ($('mtSend')) $('mtSend').onclick = () => shareDialog({id:'mo', title:MT_OUT.name.replace(/\.\w+$/, ''), src:{type:'path', value:MT_OUT.path}}, 0);
+}
+function swapDialog(i){
+  const m = mtState(), seg = MT_PLAN.segs[i], pool = S.clips.filter(c => clipPath(c) && (m.allClips || !S.clips.some(x => clipGame(x) === m.game) || clipGame(c) === m.game));
+  openBox(`<div class="boxHead"><h3>Swap part ${i + 1}</h3><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div><p class="hint">Pick another clip. AZZARO finds its best moment and keeps the timing on the beat.</p>
+   <div class="mtClips" style="max-height:52vh;overflow:auto">${pool.slice(0, 60).map(c => `<button class="mtClip" data-sw="${esc(c.id)}"><video muted preload="metadata" src="${esc(mediaSrc(c.src))}#t=1"></video><b>${esc(c.title)}</b></button>`).join('')}</div>`, b => {
+    b.querySelectorAll('[data-sw]').forEach(x => x.onclick = async () => { const c = S.clips.find(y => y.id === x.dataset.sw); x.disabled = true; const mo = await clipMoments(c), hit = seg.len >= 2 * MT_PLAN.beat ? MT_PLAN.beat : 0, pk = mo.peaks[0].t;
+      const from = Math.max(0, Math.min(mo.dur - seg.len, pk - (MT_PLAN.o.mode === 'single' ? seg.kill : hit))); const len = MT_PLAN.o.mode === 'single' ? Math.min(seg.len, mo.dur - from) : seg.len;
+      MT_PLAN.segs[i] = {clip:c.id, title:c.title, path:clipPath(c), from, len, at:seg.at, kill:pk - from, shots:mo.shots.filter(t => t >= from && t <= from + len).map(t => t - from)}; retime(MT_PLAN); closeBox(); rerender(); });
+  }, true);
+}
+// A small sketch of the chosen layout and vibe, drawn with shapes (no clip needed).
+function drawLook(){
+  const cv = $('mtLook'); if (!cv) return; const m = mtState(), vb = mtVibe(m.game, m.vibe), x = cv.getContext('2d'), W = cv.width, H = cv.height, lay = m.layout || 'blur';
+  const scene = (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, vb.sw[1]); g.addColorStop(.55, vb.sw[2]); g.addColorStop(1, vb.sw[0]); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = vb.sw[0]; c.fillRect(0, h * .62, w, h * .38); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(w * .48, h * .45, w * .04, h * .1); c.fillRect(w * .44, h * .49, w * .12, h * .02); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(w * .05, h * .05, w * .25, h * .07); };
+  const fg = document.createElement('canvas'); fg.width = 320; fg.height = 180; const fx = fg.getContext('2d'); scene(fx, 320, 180);
+  x.filter = 'none'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  if (lay === 'blur') { x.filter = 'blur(10px) brightness(.7)'; x.drawImage(fg, -W * .9, -10, W * 2.8, H + 20); x.filter = 'none'; }
+  if (lay === 'crop') x.drawImage(fg, (W - H * 16 / 9) / 2, 0, H * 16 / 9, H);
+  else { const fs = lay === 'blur' ? .92 : 1, dw = W * fs, dh = dw * 9 / 16, ch = vb.cine ? dh * .76 : dh; x.save(); x.beginPath(); x.rect(0, H / 2 - ch / 2, W, ch); x.clip(); x.drawImage(fg, (W - dw) / 2, (H - dh) / 2, dw, dh); x.restore(); }
+  drawText(x, W, H, W / 1080, vb, {title:m.title || (vb.text === 'quote' ? 'One more round' : 'clean 1v3'), mark:m.mark}, 1);
+}
+
+// read-only peek for automated checks
+window.__azz = {get S(){ return S; }, get plan(){ return MT_PLAN; }, set plan(p){ MT_PLAN = p; }, get out(){ return MT_OUT; }, get rendering(){ return !!RENDER; }, moments:() => [...momentCache.entries()], mtState, planEdit, go, rerender, clipPlayer};
 /* =============== boot =============== */
 async function start(data){
   S = data && Array.isArray(data.games) ? normalize(data) : await load();
@@ -2147,14 +2689,15 @@ async function start(data){
   if (D) {
     D.onOpenStreamer?.(id => go('streamer', {id}));
     D.onClipAdded?.(f => { if (!set().autoClips) return; if (addClipFile(f)) { save(); toast(`New clip from Medal: ${String(f.name).replace(/\.[^.]+$/, '')}`); if (S.view === 'clips') rerender(); } });
-    D.onPlayTick?.(({ids, sec}) => { let ch = false; const was = [...playing].join(); const day = dayKey(); for (const g of S.games) { if (ids.includes(g.id)) { g.playtime = (g.playtime || 0) + sec; g.lastPlayed = Date.now(); (S.playLog[day] ||= {})[g.id] = (S.playLog[day][g.id] || 0) + sec; if (!playing.has(g.id)) { g.sessions = (g.sessions || 0) + 1; playing.add(g.id); playSince[g.id] = Date.now() - sec * 1000; } ch = true; } else if (playing.delete(g.id)) ch = true; } if (ch) { save(); updatePlayLabels(); } if (S.view === 'squad' && $('np')) { const n = $('np'); n.outerHTML = nowPlayingHTML(); bindNowPlaying(); } if ([...playing].join() !== was) { discordSet.since = Date.now(); discordSet(S.games.find(g => playing.has(g.id)) || null); presenceTick(); } if (!was && playing.size) gameModeOn(S.games.find(g => playing.has(g.id)), false); else if (was && !playing.size) gameModeOff(); });
+    let perfWas = false; const perfSync = () => { const on = playing.size > 0 && !RENDER; if (on !== perfWas) { perfWas = on; D.perfMode?.(on); } };
+    D.onPlayTick?.(({ids, sec}) => { let ch = false; const was = [...playing].join(); const day = dayKey(); for (const g of S.games) { if (ids.includes(g.id)) { g.playtime = (g.playtime || 0) + sec; g.lastPlayed = Date.now(); (S.playLog[day] ||= {})[g.id] = (S.playLog[day][g.id] || 0) + sec; if (!playing.has(g.id)) { g.sessions = (g.sessions || 0) + 1; playing.add(g.id); playSince[g.id] = Date.now() - sec * 1000; } ch = true; } else if (playing.delete(g.id)) ch = true; } if (ch) { save(); updatePlayLabels(); } if (S.view === 'squad' && $('np')) { const n = $('np'); n.outerHTML = nowPlayingHTML(); bindNowPlaying(); } if ([...playing].join() !== was) { discordSet.since = Date.now(); discordSet(S.games.find(g => playing.has(g.id)) || null); presenceTick(); } if (!was && playing.size) gameModeOn(S.games.find(g => playing.has(g.id)), false); else if (was && !playing.size) gameModeOff(); perfSync(); });
     D.onHotkey?.(() => { const a = set().hotkeyAction || 'show'; if (a.startsWith('game:')) { const g = S.games.find(x => x.id === a.slice(5)); if (g) { if (needsSetup(g)) { D.showWindow(); toast(`${g.name} needs setup first.`); } else D.launch({launcher:g.launcher, appId:g.appId, args:g.args, lunarPath:set().lunarPath, riotPath:set().riotPath}).then(r => { if (r.ok) { g.lastPlayed = Date.now(); save(); } else { D.showWindow(); toast(`Couldn't start ${g.name}: ${r.error}`); } }); return; } } D.showWindow(); });
     applyHotkey(); discordSet(null);
     if (S.pickedGroups && !S.setupDone) setTimeout(setupWizard, set().splash && motion() ? 1300 : 300);
     D.onUpdateReady?.(({version}) => { const f = $('sideFoot'); if (f) { f.innerHTML = `<button class="btn-p" id="upGo" style="width:100%">${ic('down')} Update ready, restart</button>`; $('upGo').onclick = () => D.installUpdate(); }
       if (!GAME.on) toast(`AZZARO ${version} is ready. Restart to update.`, ['Restart', () => D.installUpdate()]); });
     const upTick = () => { if (!GAME.on && !playing.size) D.checkUpdates?.(); setTimeout(upTick, 6 * 36e5); }; setTimeout(upTick, 8000);
-    if (ACC.signedIn) { presenceTick(); loadCloudFriends().then(() => { if (S.view === 'squad') rerender(); }); }
+    if (ACC.signedIn) { presenceTick(); loadCloudFriends().then(() => { if (S.view === 'squad') rerender(); setTimeout(() => pollInbox(false), 8000); }); }
     D.setTray?.(set().closeToTray);
     trackGames(); medalCheck();
     D.onClipsRescan?.(() => { if (set().autoClips) syncClips('toast').then(() => {}); });

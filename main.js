@@ -9,6 +9,7 @@ const fs = require('fs');
 const http = require('http');
 const { spawn, execFile } = require('child_process');
 const { pathToFileURL } = require('url');
+const { Readable } = require('stream');
 
 const SRC = path.join(__dirname, 'src');
 const STATE = () => path.join(app.getPath('userData'), 'azzaro-state.json');
@@ -16,9 +17,9 @@ const AUTH = () => path.join(app.getPath('userData'), 'azzaro-auth.json');
 // Public IDs built into AZZARO so nobody has to make their own. These are not secrets.
 const BUILTIN_TWITCH_ID = 'owg4khs90jcm4jms57r5y0qg6104py';   // Twitch app, client type Public (Device Code Flow, no secret)
 const BUILTIN_DISCORD_ID = '1585887737326731337';             // Discord application for Rich Presence
-const MEDIA_EXT = /\.(mp4|webm|mov|m4v|mkv|png|jpe?g|gif|webp)$/i;
+const MEDIA_EXT = /\.(mp4|webm|mov|m4v|mkv|png|jpe?g|gif|webp|mp3|wav|m4a|aac|ogg|oga|flac|opus|weba)$/i;
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'azzmedia', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, bypassCSP: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'azzmedia', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setName('AZZARO');
@@ -59,11 +60,20 @@ async function createWindow() {
 }
 
 app.whenReady().then(() => {
+  // Local clips, pictures and songs. Supports byte ranges so videos can seek.
+  const MIME = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.flac': 'audio/flac', '.weba': 'audio/webm' };
   protocol.handle('azzmedia', req => {
     try {
       const u = new URL(req.url); const p = decodeURIComponent(u.pathname.replace(/^\//, ''));
       if (!MEDIA_EXT.test(p) || !fs.existsSync(p)) return new Response('not found', { status: 404 });
-      return net.fetch(pathToFileURL(p).toString(), { headers: req.headers });
+      const size = fs.statSync(p).size, H = { 'Content-Type': MIME[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+      if (m && (m[1] || m[2])) {
+        let start = m[1] ? +m[1] : Math.max(0, size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+        if (start >= size || start > end) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+        return new Response(Readable.toWeb(fs.createReadStream(p, { start, end })), { status: 206, headers: { ...H, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) } });
+      }
+      return new Response(Readable.toWeb(fs.createReadStream(p)), { status: 200, headers: { ...H, 'Content-Length': String(size) } });
     } catch { return new Response('bad', { status: 400 }); }
   });
   createWindow();
@@ -191,16 +201,20 @@ ipcMain.handle('watchClips', (_e, dir) => {
 let tracked = [], pollT = null; const POLL = 20;
 ipcMain.handle('trackGames', (_e, list) => {
   tracked = (list || []).map(g => ({ id: String(g.id), exes: (g.exes || []).map(x => String(x).toLowerCase()).filter(Boolean) })).filter(g => g.exes.length);
-  if (!pollT && process.platform === 'win32') { pollT = setInterval(pollProcs, POLL * 1000); setTimeout(pollProcs, 3000); }
+  if (!pollT && process.platform === 'win32') { pollT = true; setTimeout(pollProcs, 3000); }
   return true;
 });
 let nowPlaying = '';
+// Checks running games every 20 seconds, and every 45 seconds while one is running (less work during play).
+let lastPoll = 0;
 function pollProcs() {
+  const now = Date.now(), sec = lastPoll ? Math.min(120, Math.round((now - lastPoll) / 1000)) : POLL; lastPoll = now;
   execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 1e7 }, (err, out) => {
-    if (err) return; const names = new Set();
+    if (err) { setTimeout(pollProcs, POLL * 1000); return; } const names = new Set();
     for (const line of out.split(/\r?\n/)) { const m = line.match(/^"([^"]+)"/); if (m) names.add(m[1].toLowerCase()); }
     const ids = tracked.filter(g => g.exes.some(x => names.has(x))).map(g => g.id);
-    win && win.webContents.send('play-tick', { ids, sec: POLL });
+    win && win.webContents.send('play-tick', { ids, sec });
+    setTimeout(pollProcs, (ids.length ? 45 : POLL) * 1000);
   });
 }
 
@@ -576,6 +590,107 @@ ipcMain.handle('fb:friendStatus', async (_e, uids) => {
 });
 let fbQuitDone = false;
 app.on('before-quit', e => { if (fbQuitDone || !fbRead()) return; e.preventDefault(); fbQuitDone = true; Promise.race([fbPresence({ state: 'offline' }), new Promise(r => setTimeout(r, 1500))]).finally(() => app.quit()); });
+
+
+/* ---------- 4.3: FPS while you play ----------
+   While a game runs, every AZZARO process drops to below-normal priority so Windows gives the game the CPU first. */
+let perfOn = false;
+function setPerf(on) {
+  perfOn = !!on;
+  const pr = on ? os.constants.priority.PRIORITY_BELOW_NORMAL : os.constants.priority.PRIORITY_NORMAL;
+  try { for (const m of app.getAppMetrics()) { try { os.setPriority(m.pid, pr); } catch {} } } catch {}
+  try { win && win.webContents.setBackgroundThrottling(true); } catch {}
+}
+ipcMain.handle('perfMode', (_e, on) => { setPerf(on); return true; });
+ipcMain.handle('renderMode', (_e, on) => { try { win && win.webContents.setBackgroundThrottling(!on); } catch {} if (on && perfOn) setPerf(false); return true; });
+
+/* ---------- 4.3: songs, saving clips and montages ---------- */
+const AUDIO = /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|weba)$/i;
+const SONGS = () => path.join(app.getPath('userData'), 'songs');
+const OUTDIR = sub => { const d = path.join(app.getPath('videos'), 'AZZARO', sub); fs.mkdirSync(d, { recursive: true }); return d; };
+const safeName = (s, fb) => (String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || fb);
+const uniq = (dir, base, ext) => { let p = path.join(dir, base + ext), i = 2; while (fs.existsSync(p)) p = path.join(dir, `${base} (${i++})${ext}`); return p; };
+const isMediaFile = p => typeof p === 'string' && MEDIA_EXT.test(p) && fs.existsSync(p) && fs.statSync(p).isFile();
+function importSongs(paths) {
+  fs.mkdirSync(SONGS(), { recursive: true });
+  const out = [];
+  for (const p of paths || []) {
+    if (typeof p !== 'string' || !AUDIO.test(p) || !fs.existsSync(p)) continue;
+    try { const st = fs.statSync(p); if (!st.isFile() || st.size > 80e6) continue;
+      const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const dest = path.join(SONGS(), id + path.extname(p).toLowerCase()); fs.copyFileSync(p, dest);
+      out.push({ id, name: safeName(path.basename(p, path.extname(p)), 'Song'), path: dest }); } catch {}
+  }
+  return out;
+}
+ipcMain.handle('pickSongs', async () => { const r = await dialog.showOpenDialog(win, { title: 'Add songs to your AZZARO library', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus'] }] }); return r.canceled ? [] : importSongs(r.filePaths); });
+ipcMain.handle('importSongs', (_e, paths) => importSongs(paths));
+ipcMain.handle('removeSong', (_e, p) => { try { const f = path.resolve(String(p)); if (f.startsWith(SONGS() + path.sep)) fs.rmSync(f, { force: true }); } catch {} return true; });
+ipcMain.handle('saveClipCopy', async (_e, src, name) => {
+  if (!isMediaFile(src)) return { ok: false, error: 'the clip file is missing' };
+  const ext = path.extname(src);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, { title: 'Save a copy of this clip', defaultPath: path.join(app.getPath('downloads'), safeName(name, 'clip') + ext), filters: [{ name: 'Video', extensions: [ext.slice(1)] }] });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+  try { await fs.promises.copyFile(src, filePath); return { ok: true, path: filePath }; } catch (e) { return { ok: false, error: 'it could not be saved there' }; }
+});
+ipcMain.handle('saveMontage', async (_e, buf, name, ext) => {
+  try { const e = ext === 'mp4' ? '.mp4' : '.webm'; const p = uniq(OUTDIR('Montages'), safeName(name, 'AZZARO montage'), e);
+    await fs.promises.writeFile(p, Buffer.from(buf)); return { ok: true, path: p, name: path.basename(p) }; } catch { return { ok: false, error: 'it could not be saved' }; }
+});
+ipcMain.handle('showInFolder', (_e, p) => { if (isMediaFile(p)) shell.showItemInFolder(p); return true; });
+ipcMain.handle('fileInfo', (_e, p) => { try { const st = fs.statSync(String(p)); return { size: st.size, mtime: st.mtimeMs }; } catch { return null; } });
+ipcMain.handle('readClip', async (_e, p) => { if (!isMediaFile(p)) return null; const st = fs.statSync(p); if (st.size > 30e6) return null; return new Uint8Array(await fs.promises.readFile(p)); });
+
+/* ---------- 4.3: send a clip to a friend ----------
+   The clip is stored in your Realtime Database in pieces, the friend's AZZARO downloads it into
+   Videos\AZZARO\From friends and deletes it from the database. Clips up to 25 MB; bigger ones are
+   shrunk on your PC first. */
+const SHARE_MAX = 25 * 1024 * 1024, PIECE = 3 * 1024 * 1024;
+const rtdb = (t, p) => `${FB.rtdb}/${p}.json?auth=${encodeURIComponent(t.id)}`;
+const rtErr = r => r.status === 401 || r.status === 403 ? 'the database said no. In the Firebase console, open Realtime Database, Rules, paste the new rules from ONLINE-PLAN.md and click Publish' : r.status === 404 ? 'Realtime Database is not created yet' : 'error ' + r.status;
+ipcMain.handle('fb:shareClip', async (_e, o) => {
+  const t = await fbToken(); if (!t) return { ok: false, error: 'sign in to AZZARO first' };
+  const to = String(o && o.to || ''); if (!/^[\w-]{6,64}$/.test(to) || to === t.uid) return { ok: false, error: 'pick a friend' };
+  let buf;
+  if (o.bytes) buf = Buffer.from(o.bytes); else if (isMediaFile(o.path)) { if (fs.statSync(o.path).size > SHARE_MAX) return { ok: false, error: 'too big', tooBig: true }; buf = await fs.promises.readFile(o.path); }
+  else return { ok: false, error: 'the clip file is missing' };
+  if (buf.length > SHARE_MAX) return { ok: false, error: 'too big', tooBig: true };
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const n = Math.ceil(buf.length / PIECE), ext = /^(mp4|webm|mov|m4v|mkv)$/.test(o.ext) ? o.ext : 'mp4';
+  const meta = { from: t.uid, to, n, size: buf.length, ext, name: cleanStr(o.name, 60) || 'Clip', fromName: cleanStr(o.fromName, 24), game: cleanStr(o.game, 40), at: { '.sv': 'timestamp' } };
+  let r = await fbJson(rtdb(t, `clips/${id}`), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) });
+  if (!r.ok) return { ok: false, error: rtErr(r) };
+  for (let i = 0; i < n; i++) {
+    r = await fbJson(rtdb(t, `clips/${id}/c/${i}`), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buf.subarray(i * PIECE, (i + 1) * PIECE).toString('base64')) });
+    if (!r.ok) { await fbJson(rtdb(t, `clips/${id}`), { method: 'DELETE' }).catch(() => {}); return { ok: false, error: rtErr(r) }; }
+    win && win.webContents.send('share-progress', { id, done: i + 1, n });
+  }
+  r = await fbJson(rtdb(t, `inbox/${to}/${id}`), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: t.uid, fromName: meta.fromName, name: meta.name, game: meta.game, size: buf.length, at: { '.sv': 'timestamp' } }) });
+  if (!r.ok) { await fbJson(rtdb(t, `clips/${id}`), { method: 'DELETE' }).catch(() => {}); return { ok: false, error: rtErr(r) }; }
+  return { ok: true, id };
+});
+ipcMain.handle('fb:inbox', async () => {
+  const t = await fbToken(); if (!t) return { ok: false, items: [] };
+  const r = await fbJson(rtdb(t, `inbox/${t.uid}`)); if (!r.ok) return { ok: false, error: rtErr(r), items: [] };
+  return { ok: true, items: Object.entries(r.j || {}).filter(([id]) => /^[\w-]{6,40}$/.test(id)).map(([id, v]) => ({ id, from: cleanStr(v.from, 64), fromName: cleanStr(v.fromName, 24), name: cleanStr(v.name, 60), game: cleanStr(v.game, 40), size: Number(v.size) || 0, at: Number(v.at) || 0 })) };
+});
+ipcMain.handle('fb:takeShare', async (_e, id, keep) => {
+  const t = await fbToken(); if (!t || !/^[\w-]{6,40}$/.test(String(id))) return { ok: false, error: 'not signed in' };
+  const done = async () => { await fbJson(rtdb(t, `inbox/${t.uid}/${id}`), { method: 'DELETE' }).catch(() => {}); await fbJson(rtdb(t, `clips/${id}`), { method: 'DELETE' }).catch(() => {}); };
+  if (!keep) { await done(); return { ok: true }; }
+  const m = await fbJson(rtdb(t, `clips/${id}`) + '&shallow=true'); 
+  const meta = await fbJson(rtdb(t, `clips/${id}`).replace('.json?', '/n.json?'));
+  const ext = await fbJson(rtdb(t, `clips/${id}`).replace('.json?', '/ext.json?'));
+  const name = await fbJson(rtdb(t, `clips/${id}`).replace('.json?', '/name.json?'));
+  const from = await fbJson(rtdb(t, `clips/${id}`).replace('.json?', '/fromName.json?'));
+  if (!m.ok || !meta.ok || !(meta.j > 0)) { await done(); return { ok: false, error: 'that clip is gone' }; }
+  const parts = [];
+  for (let i = 0; i < meta.j; i++) { const r = await fbJson(rtdb(t, `clips/${id}/c/${i}`)); if (!r.ok || typeof r.j !== 'string') return { ok: false, error: 'the download stopped, try again' }; parts.push(Buffer.from(r.j, 'base64')); }
+  const e = /^(mp4|webm|mov|m4v|mkv)$/.test(ext.j) ? '.' + ext.j : '.mp4';
+  const p = uniq(OUTDIR('From friends'), safeName((from.j ? from.j + ' - ' : '') + (name.j || 'Clip'), 'Clip from a friend'), e);
+  await fs.promises.writeFile(p, Buffer.concat(parts)); await done();
+  return { ok: true, path: p, name: path.basename(p, e) };
+});
 
 /* ---------- files ---------- */
 ipcMain.handle('saveFile', async (_e, text, name) => {

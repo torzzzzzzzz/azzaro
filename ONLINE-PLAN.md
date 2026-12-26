@@ -51,11 +51,24 @@ service cloud.firestore {
 Realtime Database:
 
 ```
-{ "rules": { "status": { "$uid": {
-  ".read": "auth != null",
-  ".write": "auth != null && auth.uid == $uid"
-} } } }
+{ "rules": {
+  "status": { "$uid": {
+    ".read": "auth != null",
+    ".write": "auth != null && auth.uid == $uid"
+  } },
+  "inbox": { "$uid": {
+    ".read": "auth != null && auth.uid == $uid",
+    "$id": { ".write": "auth != null && (auth.uid == $uid || (!data.exists() && newData.child('from').val() == auth.uid))" }
+  } },
+  "clips": { "$id": {
+    ".read": "auth != null && (data.child('to').val() == auth.uid || data.child('from').val() == auth.uid)",
+    ".write": "auth != null && ((!data.exists() && newData.child('from').val() == auth.uid) || data.child('from').val() == auth.uid || (data.child('to').val() == auth.uid && !newData.exists()))"
+  } }
+} }
 ```
+
+Since 4.3, `inbox` and `clips` carry clips sent between friends. A sent clip is stored in pieces under `clips`,
+and the friend's AZZARO downloads it and deletes it. Clips are 25 MB at most, so the free 1 GB is plenty.
 
 ## One-time setup (about 10 minutes, done once by Mason)
 

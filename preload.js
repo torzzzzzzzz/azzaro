@@ -24,7 +24,8 @@ contextBridge.exposeInMainWorld('azz', {
     signUp: o => ipcRenderer.invoke('fb:signUp', o), signIn: o => ipcRenderer.invoke('fb:signIn', o), signOut: () => ipcRenderer.invoke('fb:signOut'),
     status: () => ipcRenderer.invoke('fb:status'), reset: e => ipcRenderer.invoke('fb:reset', e), saveProfile: p => ipcRenderer.invoke('fb:saveProfile', p),
     search: q => ipcRenderer.invoke('fb:search', q), friends: () => ipcRenderer.invoke('fb:friends'), addFriend: u => ipcRenderer.invoke('fb:addFriend', u),
-    removeFriend: u => ipcRenderer.invoke('fb:removeFriend', u), presence: o => ipcRenderer.invoke('fb:presence', o), friendStatus: l => ipcRenderer.invoke('fb:friendStatus', l)
+    removeFriend: u => ipcRenderer.invoke('fb:removeFriend', u), presence: o => ipcRenderer.invoke('fb:presence', o), friendStatus: l => ipcRenderer.invoke('fb:friendStatus', l),
+    shareClip: o => ipcRenderer.invoke('fb:shareClip', o), inbox: () => ipcRenderer.invoke('fb:inbox'), takeShare: (id, keep) => ipcRenderer.invoke('fb:takeShare', id, keep)
   },
   saveFile: (text, name) => ipcRenderer.invoke('saveFile', text, name),
   pickFolder: () => ipcRenderer.invoke('pickFolder'),
@@ -48,5 +49,16 @@ contextBridge.exposeInMainWorld('azz', {
   setStartup: v => ipcRenderer.invoke('setStartup', v),
   getStartup: () => ipcRenderer.invoke('getStartup'),
   pathForFile: file => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
+  perfMode: on => ipcRenderer.invoke('perfMode', on),
+  renderMode: on => ipcRenderer.invoke('renderMode', on),
+  pickSongs: () => ipcRenderer.invoke('pickSongs'),
+  importSongs: paths => ipcRenderer.invoke('importSongs', paths),
+  removeSong: p => ipcRenderer.invoke('removeSong', p),
+  saveClipCopy: (p, name) => ipcRenderer.invoke('saveClipCopy', p, name),
+  saveMontage: (buf, name, ext) => ipcRenderer.invoke('saveMontage', buf, name, ext),
+  showInFolder: p => ipcRenderer.invoke('showInFolder', p),
+  fileInfo: p => ipcRenderer.invoke('fileInfo', p),
+  readClip: p => ipcRenderer.invoke('readClip', p),
+  onShareProgress: on('share-progress'),
   mediaUrl: p => 'azzmedia://local/' + encodeURIComponent(p)
 });
