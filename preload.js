@@ -20,6 +20,13 @@ contextBridge.exposeInMainWorld('azz', {
   checkUpdates: () => ipcRenderer.invoke('update:check'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onUpdateReady: on('update-ready'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  onUpdateAvailable: on('update-available'),
+  onUpdateProgress: on('update-progress'),
+  onUpdateError: on('update-error'),
+  onUpdateNone: on('update-none'),
+  logError: t => ipcRenderer.invoke('logError', String(t || '').slice(0, 4000)),
+  openErrorLog: () => ipcRenderer.invoke('openErrorLog'),
   fb: {
     signUp: o => ipcRenderer.invoke('fb:signUp', o), signIn: o => ipcRenderer.invoke('fb:signIn', o), signOut: () => ipcRenderer.invoke('fb:signOut'),
     status: () => ipcRenderer.invoke('fb:status'), reset: e => ipcRenderer.invoke('fb:reset', e), saveProfile: p => ipcRenderer.invoke('fb:saveProfile', p),

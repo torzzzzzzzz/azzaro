@@ -532,7 +532,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 .mtSongs{display:grid;gap:6px}
 .mtSong{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:2px solid transparent;margin:0;cursor:pointer;color:var(--ink);font-weight:400}
 .mtSong.on{border-color:var(--acc)}.mtSong>input{width:18px;height:18px;min-height:0;accent-color:var(--acc);flex:none}
-.mtSong>span{flex:1;display:flex;flex-direction:column;min-width:0}.mtSong small{color:var(--mute)}
+.mtSong>span.mtSMain,.mtSong>span:not(.mtCov){flex:1;display:flex;flex-direction:column;min-width:0}.mtSong small{color:var(--mute)}
 .mtSName{background:transparent;border:0;padding:2px 0;min-height:0;font-weight:600;color:var(--ink);width:100%}.mtSName:focus{outline:1px solid var(--line);border-radius:6px}
 .mtDrop{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute)}.mtDrop.over{border-color:var(--acc);color:var(--ink)}
 .mtClips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
@@ -548,6 +548,78 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 .mtOut{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:16px;align-items:start}.mtOut video{width:240px;aspect-ratio:9/16;border-radius:14px;background:#000}.mtOut h3{margin:0 0 6px}
 @media (max-width:700px){.mtModes,.mtLook,.mtOut{grid-template-columns:1fr}.mtSegs li{grid-template-columns:1fr}}
 .cp [hidden],.mtStage[hidden],.pbar[hidden],.mtWrap [hidden]{display:none!important}
+
+/* 4.4 montage: icons, real previews, song library, trimmer, mix */
+.mtGame{position:relative;overflow:hidden;isolation:isolate;min-height:118px}
+.mtGArt{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .4s}
+.mtGArt.has{opacity:.38}.mtGArt.has::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel2) 8%,transparent 75%)}
+.mtGIc{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--c) 32%,transparent);color:#fff;margin-bottom:auto}
+.mtGIc svg{width:26px;height:26px}
+.mtVibes{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mtVibe{flex-direction:row;align-items:stretch;gap:12px;min-height:0}
+.mtVPrev{width:68px;height:121px;flex:none;border-radius:9px;background:#000;border:1px solid var(--line)}
+.mtVTxt{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mtLook{grid-template-columns:170px 1fr}.mtLook canvas{width:170px;height:302px}
+.mtLays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mtLay{flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;gap:4px;padding:10px;border-radius:12px;border:2px solid transparent;background:var(--panel2)}
+.mtLay.on{border-color:var(--acc)}.mtLay span{color:var(--acc)}.mtLay span svg{width:18px;height:30px}.mtLay small{color:var(--mute);font-weight:400;line-height:1.3;font-size:12px}
+.mtLay em{font-style:normal;font-size:10px;background:var(--acc);color:var(--accInk);padding:1px 5px;border-radius:5px;margin-left:4px}
+.mtMIc{color:var(--acc)}.mtMIc svg{width:64px;height:28px}
+.mtSTools{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.mtFolders{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mtFolders button{padding:6px 12px;min-height:0;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px;gap:6px}
+.mtFolders button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}.mtFolders small{opacity:.7;font-weight:500}
+.mtFolders i{display:inline-flex;width:15px;height:15px}.mtFolders i svg{width:15px;height:15px}
+.mtSongs{max-height:380px;overflow:auto;padding-right:4px}
+.mtCov{width:46px;height:46px;flex:none;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--acc) 18%,var(--panel));display:grid;place-items:center;color:var(--acc)}
+.mtCov img{width:100%;height:100%;object-fit:cover}.mtCov i,.mtCov>svg{display:grid;place-items:center}.mtCov svg{width:22px;height:22px}
+.mtSong select{min-height:0;padding:5px 8px;font-size:12px;width:auto;max-width:110px}
+.mtTrim{display:grid;gap:8px}.mtTrim canvas{width:100%;height:84px;border-radius:12px;background:var(--panel2);cursor:grab;touch-action:none}
+.mtMix{background:var(--panel2);border-radius:14px;padding:14px}
+.mtMixRow{display:flex;align-items:center;gap:12px;font-weight:600}.mtMixRow input{flex:1;accent-color:var(--acc)}
+.mtFades{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:8px}.mtFades>span{min-width:96px;font-weight:600}
+.mtFades label{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;color:var(--mute)}.mtFades select{min-height:0;padding:5px 8px;width:auto}
+.mtClip em svg{width:14px;height:14px}
+@media (max-width:700px){.mtLays{grid-template-columns:1fr}.mtSong select{display:none}}
+/* 4.4 updates */
+.updBar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:900;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 16px;border-radius:16px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));box-shadow:0 18px 50px -16px rgb(0 0 0/.6);max-width:min(640px,calc(100vw - 28px));animation:updIn .35s ease}
+.updBar>div{flex:1;min-width:0;display:flex;flex-direction:column}.updBar small{color:var(--mute)}
+.updIc{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--acc);color:var(--accInk);flex:none}
+@keyframes updIn{from{opacity:0;transform:translate(-50%,-12px)}}
+.updLock{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px)}
+.updBox{width:min(440px,92vw);text-align:center;display:grid;justify-items:center;gap:10px;padding:30px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+.updBox h2{margin:6px 0 0}.updBox p{margin:0}.updBox .pbar{width:100%}
+.updRing{position:relative;width:132px;height:132px}.updRing svg{width:100%;height:100%;transform:rotate(-90deg)}
+.updRing circle{fill:none;stroke-width:10}.updTrack{stroke:var(--line)}.updFill{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:0 400;transition:stroke-dasharray .3s}
+.updRing b{position:absolute;inset:0;display:grid;place-items:center;font-size:28px}
+/* 4.4 settings */
+.setWrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+.setNav{position:sticky;top:12px;display:grid;gap:4px}
+.setNav button{justify-content:flex-start;text-align:left;white-space:normal;gap:12px;padding:10px 12px;border-radius:14px;background:transparent;border:1px solid transparent;min-height:0;height:auto}
+.setNav button>span:first-child{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--panel2);flex:none}
+.setNav button>span:last-child{display:flex;flex-direction:column;min-width:0}.setNav small{color:var(--mute);font-weight:400;font-size:12px;line-height:1.3}
+.setNav button.on{background:var(--panel);border-color:var(--line)}.setNav button.on>span:first-child{background:var(--acc);color:var(--accInk)}
+.set.setOne{grid-template-columns:minmax(0,1fr)}.set [hidden]{display:none!important}
+.setSearch{margin:0 0 0 auto;max-width:340px;flex:1}
+@media (max-width:900px){.setWrap{grid-template-columns:1fr}.setNav{position:static;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.setNav small{display:none}}
+/* 4.4 news */
+.nwChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.nwChips button{padding:7px 14px;min-height:0;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
+.nwChips button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.nwHead{display:flex;align-items:baseline;gap:10px;margin:18px 0 10px}.nwHead h4{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}.nwHead span{color:var(--mute);font-size:13px}
+.nwList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.nwGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.nw{display:flex;gap:0;flex-direction:column;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;overflow:hidden;transition:border-color .2s,transform .2s}
+.nw:hover{border-color:var(--c);transform:translateY(-2px)}
+.nwArt{display:block;height:6px;background:var(--c);background-size:cover;background-position:center}
+.nwPatch .nwArt.has,.nwBig .nwArt.has{height:96px}.nwArt.has{position:relative}.nwArt.has::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel),transparent 70%)}
+.nwBody{display:grid;gap:6px;padding:12px 14px 14px}.nwBody b{font-weight:600;line-height:1.35}
+.nwTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nwKind{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:7px;background:var(--panel2);color:var(--mute)}
+.nwPatch .nwKind{background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--ink)}.nwKind svg{width:12px;height:12px}
+.nwGame{font-size:12px;color:var(--mute)}.nwSum{color:var(--mute);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nw small{color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}.nw small svg{width:12px;height:12px}
+.nwBig{grid-column:1/-1}.nwBig .nwArt.has{height:150px}.nwBig b{font-size:19px}
+#gNews .nwList,#gNews .nwGrid{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -583,7 +655,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.3.0';
+const VERSION = '4.4.0';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -841,7 +913,6 @@ function gameModeOn(g, fromAzzaro){
     if ($('dlgBox').querySelector('video,iframe,.watch')) closeBox();
     setIdle();
   }
-  if (first && RENDER && D) RENDER.stop();
   if (fromAzzaro && D && D.gameMode) D.gameMode({on:true, action:set().onLaunch || 'tray'});
 }
 function gameModeOff(){
@@ -1024,7 +1095,7 @@ V.home = () => {
   <div class="sec"><h3>${recent.length ? 'Continue watching' : 'Jump back in'}</h3></div>
   <div class="ppl">${cont.map(personCard).join('')}</div>
   <div class="sec"><h3>Recent clips</h3><button class="btn-g" style="margin-left:auto" data-go="clips">All clips</button></div>
-  ${clips.length ? `<div class="grid clipsHome">${clips.map(c => `<div class="clip" data-hclip="${esc(c.id)}"><video muted loop playsinline preload="metadata" src="${esc(mediaSrc(c.src))}"></video><div class="clipIn"><b>${esc(c.title)}<small>${c === cow ? 'Clip of the week' : esc(c.at ? timeAgo(new Date(c.at).toISOString()) : '')}</small></b><button data-hcplay="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${ic('play', 1)}</button></div></div>`).join('')}</div>`
+  ${clips.length ? `<div class="grid clipsHome">${clips.map(c => `<div class="clip" data-hclip="${esc(c.id)}"><video muted loop playsinline preload="none" data-lsrc="${esc(mediaSrc(c.src))}"></video><div class="clipIn"><b>${esc(c.title)}<small>${c === cow ? 'Clip of the week' : esc(c.at ? timeAgo(new Date(c.at).toISOString()) : '')}</small></b><button data-hcplay="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${ic('play', 1)}</button></div></div>`).join('')}</div>`
     : `<div class="empty">Your newest clips show here. <button class="btn-g" data-go="clips">Connect Medal</button></div>`}`;
   main.querySelectorAll('.gamesRail .game').forEach(el => { const g = S.games.find(x => x.id === el.dataset.id);  el.onclick = e => { if (!e.target.closest('[data-play]')) gameDialog(g.id); }; el.onkeydown = e => { if (e.key === 'Enter' && e.target === el) gameDialog(g.id); }; });
   main.querySelectorAll('[data-play]').forEach(b => b.onclick = e => { e.stopPropagation(); launch(S.games.find(g => g.id === b.dataset.play)); });
@@ -1410,7 +1481,7 @@ function cowHTML(){
 function clipCard(c){
   const src = mediaSrc(c.src), link = c.src.type === 'link';
   const gname = S.games.find(g => g.id === (c.tag || c.game))?.name || '';
-  return `<div class="clip" data-q="${esc((c.title + ' ' + gname).toLowerCase())}">${link ? `<div class="ph"><div>${ic('play')}<p>Medal clip</p></div></div>` : src ? `<video muted loop playsinline preload="metadata" src="${esc(src)}"></video>` : placeholder('clips', 'Available in the desktop app')}
+  return `<div class="clip" data-q="${esc((c.title + ' ' + gname).toLowerCase())}">${link ? `<div class="ph"><div>${ic('play')}<p>Medal clip</p></div></div>` : src ? `<video muted loop playsinline preload="none" data-lsrc="${esc(src)}"></video>` : placeholder('clips', 'Available in the desktop app')}
     <div class="clipIn"><b>${esc(c.title)}<small>${esc(c.from ? 'From ' + c.from : c.game ? 'Background for ' + (S.games.find(g => g.id === c.game)?.name || '') : c.tag ? (S.games.find(g => g.id === c.tag)?.name || '') : link ? 'medal.tv' : '')}</small></b>
     <button data-cstar="${esc(c.id)}" aria-pressed="${!!c.star}" aria-label="Star ${esc(c.title)}" style="${c.star ? 'color:#ff5c8a' : ''}">${ic('heart', !!c.star)}</button><button data-cplay="${esc(c.id)}" aria-label="Play ${esc(c.title)}">${ic(link ? 'ext' : 'play', !link)}</button>${link ? '' : `<button data-cuse="${esc(c.id)}">Use on card</button>`}<button data-cdel="${esc(c.id)}" aria-label="Remove ${esc(c.title)}">${ic('trash')}</button></div></div>`;
 }
@@ -1564,28 +1635,6 @@ V.stats = () => {
 
 /* =============== news =============== */
 const STEAM_IDS = [[/rocket league/i,'252950'],[/rainbow six siege/i,'359550']];
-function newsFor(g){
-  if (!D) return Promise.resolve([]);
-  return cached('news:' + g.id + g.name, 36e5, async () => {
-    const items = [];
-    const sid = g.launcher === 'steam' && /^\d+$/.test(g.appId || '') ? g.appId : (STEAM_IDS.find(([r]) => r.test(g.name)) || [])[1];
-    if (sid) { try { const j = JSON.parse(await D.fetchText(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${sid}&count=4&maxlength=160&format=json`)); for (const n of j?.appnews?.newsitems || []) if (/^https:\/\//.test(n.url)) items.push({title:n.title, url:n.url, at:n.date * 1000, src:n.feedlabel || 'Steam', game:g.name}); } catch (e) {} }
-    try { const xml = await D.fetchText(`https://news.google.com/rss/search?q=${encodeURIComponent('"' + g.name + '" update OR patch OR season')}&hl=en-US&gl=US&ceid=US:en`);
-      const doc = new DOMParser().parseFromString(xml, 'application/xml');
-      for (const it of [...doc.querySelectorAll('item')].slice(0, 5)) { const url = it.querySelector('link')?.textContent || ''; if (/^https:\/\//.test(url)) items.push({title:(it.querySelector('title')?.textContent || '').replace(/\s+-\s+[^-]+$/, ''), url, at:Date.parse(it.querySelector('pubDate')?.textContent || '') || 0, src:it.querySelector('source')?.textContent || 'News', game:g.name}); } } catch (e) {}
-    return items.sort((a, b) => b.at - a.at).slice(0, 6);
-  });
-}
-const newsItem = n => `<a class="news" href="${esc(n.url)}" target="_blank" rel="noopener"><span class="tagx">${esc(n.game)}</span><b>${esc(n.title)}</b><small>${esc(n.src)}${n.at ? ' · ' + esc(timeAgo(new Date(n.at).toISOString())) : ''}</small></a>`;
-async function fillNews(box, games){
-  if (!box) return;
-  if (!D) { box.innerHTML = `<div class="empty">News and patch notes for your games load here in the desktop app.</div>`; return; }
-  box.innerHTML = `<div class="newsGrid">${'<div class="skel skelNews"></div>'.repeat(Math.min(6, Math.max(2, games.length * 2)))}</div>`;
-  const all = (await Promise.all(games.map(g => newsFor(g).catch(() => [])))).flat().sort((a, b) => b.at - a.at).slice(0, 12);
-  if (!box.isConnected) return;
-  box.innerHTML = all.length ? `<div class="newsGrid">${all.map(newsItem).join('')}</div>` : `<div class="empty">No news found right now.</div>`;
-}
-
 /* =============== squad, profile and avatars =============== */
 const AV = {
   shape:[['circle','Round'],['rounded','Soft square'],['hex','Hexagon'],['diamond','Diamond']],
@@ -2290,7 +2339,7 @@ function findMoments(ab){
 const momentCache = new Map(), beatCache = new Map();
 async function clipMoments(c){
   const p = clipPath(c); if (momentCache.has(p)) return momentCache.get(p);
-  let m; try { m = findMoments(await decodeFile(D.mediaUrl(p))); } catch (e) { const dur = await videoDuration(p).catch(() => 20); m = {dur, shots:[], peaks:[{t:dur * .75, s:0}], noAudio:true}; }
+  let m; try { const fi = await D.fileInfo(p); if (fi && fi.size > 6e8) throw new Error('too big to read the sound'); m = findMoments(await Promise.race([decodeFile(D.mediaUrl(p)), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 45000))])); } catch (e) { const dur = await videoDuration(p).catch(() => 20); m = {dur, shots:[], peaks:[{t:dur * .75, s:0}], noAudio:true}; }
   momentCache.set(p, m); return m;
 }
 async function songBeats(song){
@@ -2312,15 +2361,18 @@ async function planEdit(o, onStep){
   // song section: the loudest stretch, starting on a bar
   const startOnBar = len => { if (!beats) return 0; const L = beats.loud; let bs = -1e9, bt = 0; for (let k = 0; k < beats.beats.length; k += 4) { const t0 = beats.beats[k]; if (t0 + len > beats.dur - .5) break; let s = 0, c = 0; for (let q = Math.floor(t0); q < Math.min(L.length, t0 + len); q++) { s += L[q]; c++; } s = c ? s / c : -1e9; if (s > bs) { bs = s; bt = t0; } } return bt; };
   if (o.mode === 'single') {
-    const {c, m} = info[0], p = m.peaks[0].t, post = Math.min(4, Math.max(1.2, m.dur - p)), pre = Math.min(p, target - post), start = Math.max(0, p - pre), end = Math.min(m.dur, p + post);
+    // about 2 seconds or more of lead-up, then a short or longer hold after the kill
+    const {c, m} = info[0], p = m.peaks[0].t, post = Math.max(.6, Math.min(o.after === 'long' ? 3 : 1.5, m.dur - p)), pre = Math.min(p, Math.max(2, target - post)), start = Math.max(0, p - pre), end = Math.min(m.dur, p + post);
     let songAt = 0;
-    if (beats) { const drop = startOnBar(target) + 8 * B; songAt = Math.max(0, drop - (p - start)); const k = beats.beats.findIndex(t => t >= songAt + (p - start) - .01); if (k >= 0) songAt = Math.max(0, beats.beats[k] - (p - start)); if (songAt + (end - start) > beats.dur) songAt = Math.max(0, beats.dur - (end - start)); }
+    if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) { const want = songAt + (p - start), nb = beats.beats.reduce((a, t) => Math.abs(t - want) < Math.abs(a - want) ? t : a, 1e9); if (Math.abs(nb - want) <= B / 2) songAt = Math.max(0, songAt + nb - want); } }
+    else if (beats) { const drop = startOnBar(target) + 8 * B; songAt = Math.max(0, drop - (p - start)); const k = beats.beats.findIndex(t => t >= songAt + (p - start) - .01); if (k >= 0) songAt = Math.max(0, beats.beats[k] - (p - start)); if (songAt + (end - start) > beats.dur) songAt = Math.max(0, beats.dur - (end - start)); }
     segs.push({clip:c.id, title:c.title, path:clipPath(c), from:start, len:end - start, at:0, kill:p - start, shots:m.shots.filter(t => t >= start && t <= end).map(t => t - start)});
     return {segs, total:end - start, song, songAt, beat:B, beats:beats ? beats.beats.map(t => t - songAt).filter(t => t >= 0 && t <= end - start) : [], vibe, o};
   }
   // beat-cut montage
-  let per = Math.max(1, vibe.beats) * B; while (per < 1.4) per *= 2; while (per > 4.5 && per / 2 >= 1.4) per /= 2;
-  const n = Math.max(2, Math.round(target / per)), hit = per >= 2 * B ? B : 0;
+  // each part: about 2 seconds of lead-up to the kill (on a beat), then 1 beat after it, or 2 if you chose a longer hold
+  const hitBeats = Math.max(1, Math.round(2 / B)), hit = hitBeats * B; let per = (hitBeats + (o.after === 'long' ? 2 : 1)) * B; while (per < 1.4) per += B;
+  const n = Math.max(2, Math.round(target / per));
   const cands = []; info.forEach(({c, m}) => m.peaks.forEach((pk, r) => cands.push({c, m, pk, s:pk.s * (r ? .6 : 1) + (r ? 0 : 1e-6)})));
   cands.sort((a, b) => b.s - a.s);
   const pick = []; const perClip = new Map();
@@ -2329,7 +2381,9 @@ async function planEdit(o, onStep){
   const best = pick[0], second = pick[1], rest = pick.slice(2).sort((a, b) => (a.c.at || 0) - (b.c.at || 0));
   const order = pick.length > 2 ? [second, ...rest, best] : pick.length === 2 ? [second, best] : [best];
   for (let i = 1; i < order.length - 1; i++) if (order[i].c.id === order[i - 1].c.id) { const j = order.findIndex((x, q) => q > i && q < order.length - 1 && x.c.id !== order[i - 1].c.id && x.c.id !== (order[i + 1] || {}).c?.id); if (j > 0) [order[i], order[j]] = [order[j], order[i]]; }
-  const total = order.length * per, songAt = beats ? startOnBar(total) : 0;
+  const total = order.length * per;
+  let songAt = beats ? startOnBar(total) : 0;
+  if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) songAt = beats.beats.reduce((a, t) => Math.abs(t - songAt) < Math.abs(a - songAt) ? t : a, songAt); }
   order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
   const bt = beats ? beats.beats.map(t => t - songAt).filter(t => t >= -.01 && t <= total) : Array.from({length:Math.ceil(total / B)}, (_, i) => i * B);
   return {segs, total, song, songAt, beat:B, beats:bt, vibe, o};
@@ -2357,7 +2411,7 @@ function makeDrawer(plan, cv, W, H){
   const ease = (t, r) => t < 0 ? 0 : Math.exp(-t * r), last = (a, t) => { let r = -9; for (const x of a) if (x <= t) r = x; return r; };
   let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   return function drawAt(lt, v, fresh = true){
-    const vw = v.videoWidth || 1920, vh = v.videoHeight || 1080, ready = v.readyState >= 2;
+    const isCv = v instanceof HTMLCanvasElement, vw = v.videoWidth || v.width || 1920, vh = v.videoHeight || v.height || 1080, ready = isCv || v.readyState >= 2;
     const lastKill = last(kills, lt), lastShot = last(shots, lt), lastBeat = last(beats, lt), lastCut = last(cuts, lt);
     const z = 1 + (vb.pulse || 0) * ease(lt - lastBeat, 7) + (vb.punch || 0) * ease(lt - lastKill, 5) + (vb.punch || 0) * .35 * ease(lt - lastShot, 12);
     const shake = (vb.punch || 0) * 60 * k * ease(lt - lastKill, 9), jx = shake ? (rnd() - .5) * shake : 0, jy = shake ? (rnd() - .5) * shake : 0;
@@ -2384,17 +2438,22 @@ async function loadPool(plan, opt, ac, master){
   await Promise.all(files.map(f => loadVid(pool.get(f).v, D.mediaUrl(f)).then(r => { n++; opt.onStep && opt.onStep(`Loading clips (${n} of ${files.length})…`); return r; })));
   return pool;
 }
-const gameVolOf = (plan) => plan.o.gameVol != null ? plan.o.gameVol : plan.song ? (plan.o.mode === 'single' ? .45 : .28) : 1;
+// One slider trades the song against the game: in the middle both play at full, at the ends one goes silent.
+const mixOf = o => Math.max(0, Math.min(1, o.mix != null ? +o.mix : .6));
+const gameVolOf = plan => plan.song ? Math.min(1, 2 * (1 - mixOf(plan.o))) : 1;
+const songVolOf = plan => Math.min(1, 2 * mixOf(plan.o)) * .95;
+// fades: volume ramps at the start and end of the edit, set separately for the game and the song
+function rampGain(g, vol, t0, total, fin, fout){ fin = Math.max(.02, +fin || 0); fout = Math.max(.05, +fout || 0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(fin, total / 2)); g.gain.setValueAtTime(vol, t0 + Math.max(fin, total - fout)); g.gain.linearRampToValueAtTime(0, t0 + total); }
 
 /* Live preview: plays the edit in real time with sound. */
 async function runEdit(plan, opt){
   if (opt.record) { const r = await renderEdit(plan, opt).catch(e => { console.warn('render', e); return {fallback:true, err:String(e && e.message || e)}; }); if (!r || !r.fallback) return r; }
   const W = opt.w || 1080, H = opt.h || 1920, cv = opt.canvas, drawAt = makeDrawer(plan, cv, W, H);
   const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), master = ac.createGain(); master.connect(dest); if (opt.monitor !== false) master.connect(ac.destination);
-  const pool = await loadPool(plan, opt, ac, master), vids = [...pool.values()].map(x => x.v), P = s => pool.get(s.path).v;
-  [...pool.values()].forEach(x => x.g.gain.value = gameVolOf(plan));
-  let songSrc = null;
-  if (plan.song) { try { const buf = await ac.decodeAudioData(await (await fetch(D.mediaUrl(plan.song.path))).arrayBuffer()); songSrc = ac.createBufferSource(); songSrc.buffer = buf; const sg = ac.createGain(); sg.gain.value = plan.o.songVol != null ? plan.o.songVol : .9; songSrc.connect(sg).connect(master); } catch (e) { songSrc = null; } }
+  const gameBus = ac.createGain(); gameBus.connect(master);
+  const pool = await loadPool(plan, opt, ac, gameBus), vids = [...pool.values()].map(x => x.v), P = s => pool.get(s.path).v;
+  let songSrc = null, songGain = null;
+  if (plan.song) { try { const buf = await ac.decodeAudioData(await (await fetch(D.mediaUrl(plan.song.path))).arrayBuffer()); songSrc = ac.createBufferSource(); songSrc.buffer = buf; songGain = ac.createGain(); songSrc.connect(songGain).connect(master); } catch (e) { songSrc = null; } }
   const segs = plan.segs, total = plan.total;
   await seekTo(P(segs[0]), D.mediaUrl(segs[0].path), segs[0].from); P(segs[0]).pause();
   if (segs[1] && P(segs[1]) !== P(segs[0])) { await seekTo(P(segs[1]), D.mediaUrl(segs[1].path), segs[1].from); P(segs[1]).pause(); }
@@ -2403,8 +2462,9 @@ async function runEdit(plan, opt){
   if (opt.record) { mime = pickMime(); const st = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => st.addTrack(t)); rec = new MediaRecorder(st, {mimeType:mime, videoBitsPerSecond:12e6, audioBitsPerSecond:192e3}); rec.ondataavailable = e => e.data.size && chunks.push(e.data); }
   let cur = 0, stopped = false, n = 0;
   if (D.renderMode) D.renderMode(true);
-  await ac.resume(); const t0 = ac.currentTime + .15;
-  if (songSrc) songSrc.start(t0, plan.songAt || 0);
+  await ac.resume(); const t0 = ac.currentTime + .15, o = plan.o;
+  rampGain(gameBus, gameVolOf(plan), t0, total, o.gFadeIn, o.gFadeOut);
+  if (songSrc) { rampGain(songGain, songVolOf(plan), t0, total, o.sFadeIn, o.sFadeOut); songSrc.start(t0, plan.songAt || 0); }
   if (rec) rec.start(1000);
   setTimeout(() => P(segs[0]).play().catch(() => {}), 150);
   const draw = () => {
@@ -2415,7 +2475,6 @@ async function runEdit(plan, opt){
     if (sNext && t >= sNext.at - .02) { const pv = P(segs[cur]); cur++; const nv = P(sNext); if (nv === pv) { nv.currentTime = sNext.from; } else { pv.pause(); nv.play().catch(() => {}); }
       const s2 = segs[cur + 1]; if (s2 && P(s2) !== nv) { const v2 = P(s2); seekTo(v2, D.mediaUrl(s2.path), s2.from).then(() => { if (P(segs[cur]) !== v2) v2.pause(); }); } }
     drawAt(t, P(segs[cur]));
-    if (total - t < .5) master.gain.value = Math.max(0, (total - t) / .5);
     showView(opt, cv, n++); opt.onProgress && opt.onProgress(t / total, t);
   };
   const tick = setInterval(draw, 1000 / 30);
@@ -2434,7 +2493,7 @@ async function runEdit(plan, opt){
 /* Frame-by-frame renderer: every frame is drawn and encoded at its exact time, so the video is smooth on any PC.
    Slow PCs just take longer. Sound is mixed separately and lined up to the frame. */
 const fullAudio = new Map();
-async function decodeFull(p){ if (fullAudio.has(p)) return fullAudio.get(p); let b = null; try { const oc = new OfflineAudioContext(2, 1, 48000); b = await oc.decodeAudioData(await (await fetch(D.mediaUrl(p))).arrayBuffer()); } catch (e) {} fullAudio.set(p, b); return b; }
+async function decodeFull(p){ if (fullAudio.has(p)) return fullAudio.get(p); let b = null; try { const fi = await D.fileInfo(p); if (fi && fi.size > 6e8) throw 0; const oc = new OfflineAudioContext(2, 1, 48000); b = await oc.decodeAudioData(await (await fetch(D.mediaUrl(p))).arrayBuffer()); } catch (e) {} fullAudio.set(p, b); return b; }
 async function pickCodecs(W, H){
   if (!window.VideoEncoder || !window.AudioEncoder || !window.Mp4Muxer) return null;
   const vOk = async c => { try { return (await VideoEncoder.isConfigSupported({codec:c, width:W, height:H, bitrate:12e6, framerate:30})).supported; } catch (e) { return false; } };
@@ -2453,10 +2512,9 @@ async function renderEdit(plan, opt){
     // 1. sound
     opt.onStep && opt.onStep('Mixing the sound…');
     const SR = 48000, oac = new OfflineAudioContext(2, Math.ceil(total * SR), SR), master = oac.createGain(); master.connect(oac.destination);
-    master.gain.setValueAtTime(1, Math.max(0, total - .5)); master.gain.linearRampToValueAtTime(0, total);
-    const gv = gameVolOf(plan);
-    for (const s of segs) { const b = await decodeFull(s.path); if (!b) continue; const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = b; g.gain.value = gv; src.connect(g).connect(master); src.start(s.at, s.from, s.len); }
-    if (plan.song) { const b = await decodeFull(plan.song.path); if (b) { const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = b; g.gain.value = plan.o.songVol != null ? plan.o.songVol : .9; src.connect(g).connect(master); src.start(0, plan.songAt || 0, total); } }
+    const o = plan.o, gameBus = oac.createGain(); gameBus.connect(master); rampGain(gameBus, gameVolOf(plan), 0, total, o.gFadeIn, o.gFadeOut);
+    for (const s of segs) { const b = await decodeFull(s.path); if (!b) continue; const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = b; g.gain.setValueAtTime(0, s.at); g.gain.linearRampToValueAtTime(1, s.at + .012); g.gain.setValueAtTime(1, s.at + s.len - .012); g.gain.linearRampToValueAtTime(0, s.at + s.len); src.connect(g).connect(gameBus); src.start(s.at, s.from, s.len); }
+    if (plan.song) { const b = await decodeFull(plan.song.path); if (b) { const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = b; rampGain(g, songVolOf(plan), 0, total, o.sFadeIn, o.sFadeOut); src.connect(g).connect(master); src.start(0, plan.songAt || 0, total); } }
     const mix = await oac.startRendering();
     // 2. muxer and encoders
     const Mx = cod.kind === 'mp4' ? Mp4Muxer : WebMMuxer, target = new Mx.ArrayBufferTarget();
@@ -2655,52 +2713,148 @@ async function addSongs(paths){
 let songPrev = null;
 function previewSong(s, btn){ if (songPrev) { songPrev.pause(); const was = songPrev.dataset.id; songPrev = null; document.querySelectorAll('[data-sgplay]').forEach(b => b.innerHTML = ic('play', 1)); if (was === s.id) return; } songPrev = new Audio(D.mediaUrl(s.path)); songPrev.dataset.id = s.id; songPrev.volume = .8; songPrev.play().catch(() => {}); btn.innerHTML = ic('x'); songPrev.onended = () => { btn.innerHTML = ic('play', 1); songPrev = null; }; }
 
+
+/* ---------- lazy videos: only clips near the screen load, so the Clips page stays light ---------- */
+const lazyIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (!v.isConnected) { lazyIO.unobserve(v); return; }
+  if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.lsrc; } else if (v.getAttribute('src') && v.paused) { v.removeAttribute('src'); v.load(); } }), {rootMargin:'600px 0px'});
+function lazyVideos(root){ (root || document).querySelectorAll('video[data-lsrc]').forEach(v => { if (!v.dataset.lz) { v.dataset.lz = 1; lazyIO.observe(v); } }); }
+new MutationObserver(() => lazyVideos(main)).observe(main, {childList:true, subtree:true});
+const logErr = (where, e) => { try { const t = `${where}: ${e && (e.stack || e.message) || e}`; console.error(t); D && D.logError && D.logError(t); } catch (x) {} };
+/* ---------- icons (original drawings, not game logos) ---------- */
+const MT_ICONS = {
+  r6:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M24 4 40 10v12c0 11-7 18-16 22C15 40 8 33 8 22V10z"/><circle cx="24" cy="23" r="7"/><path d="M24 12v6M24 28v6M13 23h6M29 23h6"/></svg>',
+  rl:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="34" cy="14" r="8"/><path d="M28 9l12 10M34 6v16"/><path d="M5 34l4-8h14l6 4h8v6H5z"/><circle cx="12" cy="37" r="3.5"/><circle cx="30" cy="37" r="3.5"/></svg>',
+  fn:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M10 12c8-7 22-7 30 2-7-3-14-3-20 0z"/><path d="M24 13 12 42"/><path d="M8 40l8 3"/></svg>',
+  val:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M6 10l14 28h8L14 10z"/><path d="M42 10 32 30h-8l10-20z"/></svg>',
+  single:'<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="7" width="58" height="14" rx="3"/><path d="M44 3v22" stroke-dasharray="3 3"/><circle cx="44" cy="14" r="3" fill="currentColor"/></svg>',
+  beat:'<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="7" width="13" height="14" rx="2"/><rect x="18" y="7" width="13" height="14" rx="2"/><rect x="33" y="7" width="13" height="14" rx="2"/><rect x="48" y="7" width="13" height="14" rx="2"/><path d="M3 25h58" stroke-dasharray="2 5"/></svg>',
+  blur:'<svg viewBox="0 0 18 30"><rect width="18" height="30" rx="3" fill="currentColor" opacity=".3"/><rect y="4" width="18" height="22" fill="currentColor"/></svg>',
+  crop:'<svg viewBox="0 0 18 30"><rect width="18" height="30" rx="3" fill="currentColor"/></svg>',
+  bars:'<svg viewBox="0 0 18 30"><rect width="18" height="30" rx="3" fill="currentColor" opacity=".12"/><rect y="10" width="18" height="10" fill="currentColor"/></svg>',
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+};
+const SONG_TAGS = [['chill','Chill'],['slowed','Slowed'],['hype','Hype'],['montagem','Montagem'],['cine','Cinematic']];
+const FADES = [[0,'None'],[.5,'0.5s'],[1,'1s'],[2,'2s'],[3,'3s']];
+
+/* ---------- a real frame from your clips, for the vibe and layout previews ---------- */
+const frameCache = new Map();
+async function clipFrame(c){
+  const p = clipPath(c); if (!p) return null; if (frameCache.has(p)) return frameCache.get(p);
+  const pr = (async () => { const v = mkVideo(); v.muted = true; const ok = await loadVid(v, D.mediaUrl(p), 15000); if (!ok) return null; await seekTo(v, D.mediaUrl(p), (v.duration || 10) * .45);
+    const cv = document.createElement('canvas'); cv.width = 640; cv.height = Math.round(640 * (v.videoHeight || 1080) / (v.videoWidth || 1920)); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height); v.removeAttribute('src'); v.load(); return cv; })().catch(() => null);
+  frameCache.set(p, pr); return pr;
+}
+function sketchFrame(vb){ const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, vb.sw[1]); g.addColorStop(.55, vb.sw[2]); g.addColorStop(1, vb.sw[0]); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = vb.sw[0]; x.fillRect(0, 112, 320, 68); x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(154, 81, 12, 18); x.fillRect(141, 88, 38, 4); return c; }
+async function paintPreviews(){
+  const m = mtState(), g = m.game, src = S.clips.filter(c => clipPath(c)), pick = src.find(c => clipGame(c) === g) || src[0];
+  const fr = D && pick ? await clipFrame(pick) : null;
+  document.querySelectorAll('canvas[data-vprev]').forEach(cv => { const vb = mtVibe(g, cv.dataset.vprev), big = cv.id === 'mtLook';
+    const plan = {vibe:vb, o:{layout:m.layout || 'blur', fill:m.fill ?? .8, title:big ? (m.title || (vb.text === 'quote' ? 'One more round' : 'clean 1v3')) : '', mark:big && m.mark, mode:'single'}, segs:[{at:0, kill:99, shots:[], len:9}], total:9, beats:[]};
+    try { makeDrawer(plan, cv, big ? 270 : 135, big ? 480 : 240)(2, fr || sketchFrame(vb), false); } catch (e) {} });
+}
+function paintGameArt(){
+  document.querySelectorAll('[data-mgart]').forEach(el => { const gm = MT_GAMES.find(x => x.id === el.dataset.mgart), lib = S.games.find(x => gm.re.test(x.name));
+    if (!D || typeof artFor !== 'function') return; artFor(lib || {id:'mt-' + gm.id, name:gm.name}).then(a => { const u = a && !a.none && (a.cover || a.hero); if (u && el.isConnected) { el.style.backgroundImage = `url("${String(u).replace(/"/g, '')}")`; el.classList.add('has'); } }).catch(() => {}); });
+}
+
+/* ---------- album covers, looked up by the song's name ---------- */
+const cleanSong = n => String(n || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_]+/g, ' ').replace(/\[[^\]]*\]|\((?:[^)]*?(?:slowed|reverb|sped|official|lyrics?|audio|video|remix|edit|bass|8d|nightcore)[^)]*)\)/gi, ' ').replace(/\b(slowed|reverb|sped up|official|lyrics?|audio|video|hq|hd|tiktok)\b/gi, ' ').replace(/^\d+[\s.-]+/, '').replace(/\s+/g, ' ').trim();
+let coverBusy = false;
+async function fillCovers(){
+  if (!D || coverBusy) return; coverBusy = true;
+  try { for (const s of (S.songs || []).filter(x => !x.cover && !x.coverTried).slice(0, 6)) { s.coverTried = Date.now(); const q = cleanSong(s.name); if (q.length < 2) continue;
+      try { const j = JSON.parse(await D.fetchText(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=1`)); const r = j && j.results && j.results[0];
+        if (r && /^https:\/\/[\w.-]+\.mzstatic\.com\//.test(r.artworkUrl100 || '')) { s.cover = r.artworkUrl100.replace(/100x100bb/, '300x300bb'); s.artist = String(r.artistName || '').slice(0, 60); s.track = String(r.trackName || '').slice(0, 80);
+          document.querySelectorAll(`[data-sgcover="${s.id}"]`).forEach(im => { im.src = s.cover; im.hidden = false; im.nextElementSibling && (im.nextElementSibling.hidden = true); }); } } catch (e) {} }
+    save(); } finally { coverBusy = false; }
+}
+
+/* ---------- song trimmer: pick where the song starts; the end follows the video length ---------- */
+const waveCache = new Map();
+async function songWave(song){ if (waveCache.has(song.path)) return waveCache.get(song.path); const ab = await decodeFile(D.mediaUrl(song.path)); const d = ab.getChannelData(0), n = 400, step = Math.floor(d.length / n), peaks = new Float32Array(n); for (let i = 0; i < n; i++) { let mx = 0; for (let j = i * step; j < (i + 1) * step; j += 8) { const v = Math.abs(d[j]); if (v > mx) mx = v; } peaks[i] = mx; } const w = {peaks, dur:ab.duration}; waveCache.set(song.path, w); return w; }
+const trimLen = () => MT_PLAN ? MT_PLAN.total : +mtState().len || 20;
+function applySongStart(){ const m = mtState(); if (!MT_PLAN || !MT_PLAN.song || MT_PLAN.song.id !== m.song) return; const b = beatCache.get(MT_PLAN.song.path); let at = m.songStart != null ? +m.songStart : MT_PLAN.songAt;
+  if (b) at = b.beats.reduce((a, t) => Math.abs(t - at) < Math.abs(a - at) ? t : a, at); MT_PLAN.songAt = Math.max(0, at); if (b) MT_PLAN.beats = b.beats.map(t => t - MT_PLAN.songAt).filter(t => t >= -.01 && t <= MT_PLAN.total); MT_PLAN.o = {...MT_PLAN.o, songStart:m.songStart}; }
+async function drawWave(){
+  const cv = $('mtWave'), m = mtState(), song = (S.songs || []).find(s => s.id === m.song); if (!cv || !song || !D) return;
+  let w; try { w = await songWave(song); } catch (e) { $('mtTrimInfo').textContent = "Couldn't read this song."; return; }
+  if (!cv.isConnected) return; const W = cv.clientWidth * (devicePixelRatio || 1), H = cv.clientHeight * (devicePixelRatio || 1); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const len = Math.min(trimLen(), w.dur); if (m.songStart == null) m.songStart = song.start != null ? song.start : Math.max(0, (MT_PLAN && MT_PLAN.song && MT_PLAN.song.id === song.id) ? MT_PLAN.songAt : 0);
+  m.songStart = Math.max(0, Math.min(w.dur - len, m.songStart)); const s0 = m.songStart / w.dur * W, s1 = (m.songStart + len) / w.dur * W, acc = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#19e3b1';
+  x.clearRect(0, 0, W, H); const bw = W / w.peaks.length;
+  w.peaks.forEach((p, i) => { const h = Math.max(2, p * H * .9), xx = i * bw; x.fillStyle = xx >= s0 && xx <= s1 ? acc : 'rgba(160,175,190,.35)'; x.fillRect(xx, (H - h) / 2, Math.max(1, bw - 1), h); });
+  x.strokeStyle = acc; x.lineWidth = 2 * (devicePixelRatio || 1); x.strokeRect(s0, 1, s1 - s0, H - 2); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, s0, H); x.fillRect(s1, 0, W - s1, H);
+  $('mtTrimInfo').textContent = `Plays from ${fmtT(m.songStart)} to ${fmtT(m.songStart + len)} (${Math.round(len)} seconds, the length of your video). Drag to move it.`;
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); const mv = ev => { const r = cv.getBoundingClientRect(), t = (ev.clientX - r.left) / r.width * w.dur - len / 2; m.songStart = Math.max(0, Math.min(w.dur - len, t)); song.start = m.songStart; drawWave(); }; mv(e); cv.onpointermove = mv; cv.onpointerup = () => { cv.onpointermove = null; applySongStart(); save(); }; };
+}
+let trimAudio = null;
+function playTrim(btn){ const m = mtState(), song = (S.songs || []).find(s => s.id === m.song); if (!song) return; if (trimAudio) { trimAudio.pause(); trimAudio = null; btn.innerHTML = `${ic('play', 1)} Play this part`; return; }
+  trimAudio = new Audio(D.mediaUrl(song.path)); trimAudio.volume = .85; const st = +m.songStart || 0, len = trimLen(); trimAudio.currentTime = st; trimAudio.play().catch(() => {}); btn.innerHTML = `${ic('x')} Stop`;
+  const a = trimAudio, tk = setInterval(() => { if (a !== trimAudio || !btn.isConnected) { clearInterval(tk); a.pause(); return; } if (a.currentTime >= st + len) { clearInterval(tk); a.pause(); trimAudio = null; btn.innerHTML = `${ic('play', 1)} Play this part`; } }, 200); }
+
 /* ---------- the Montage page ---------- */
-let MT_PLAN = null, MT_BUSY = '', MT_OUT = null;
+let MT_PLAN = null, MT_BUSY = '', MT_OUT = null, SONG_Q = '';
 V.montage = () => {
   const m = mtState(), g = MT_GAMES.find(x => x.id === m.game) || MT_GAMES[0], vibes = MT_VIBES[g.id], vb = mtVibe(g.id, m.vibe);
   if (!m.vibe || !vibes.some(x => x.id === m.vibe)) m.vibe = vb.id;
   const pool = S.clips.filter(c => clipPath(c)), forGame = pool.filter(c => clipGame(c) === g.id), shown = m.allClips || !forGame.length ? pool : forGame;
   m.clips = (m.clips || []).filter(id => pool.some(c => c.id === id));
-  const songs = S.songs || [], single = m.mode === 'single';
+  if (!m.clips.length && shown.length) m.clips = [...shown].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, m.mode === 'single' ? 1 : 6).map(c => c.id); // start with your newest clips picked
+  const single = m.mode === 'single', song = (S.songs || []).find(s => s.id === m.song), folder = m.songFolder || 'all';
+  const songs = (S.songs || []).filter(s => (folder === 'all' || s.game === folder || s.tag === folder) && (!SONG_Q || (s.name + ' ' + (s.artist || '')).toLowerCase().includes(SONG_Q.toLowerCase())));
   const step = (n, t, sub) => `<div class="mtStepH"><span class="mtN">${n}</span><div><h3>${t}</h3>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
+  const fadeSel = (id, val) => `<select id="${id}">${FADES.map(([v, l]) => `<option value="${v}" ${+(val ?? (id.endsWith('Out') ? 1 : 0)) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const mix = Math.round(mixOf(m) * 100), gv = Math.round(Math.min(1, 2 * (1 - mix / 100)) * 100), sv = Math.round(Math.min(1, 2 * mix / 100) * 100);
   main.innerHTML = `<div class="head"><div><h2>Montage</h2><p>Pick a game and a vibe, and AZZARO makes a tall TikTok edit from your clips.</p></div></div>
    ${!D ? '<p class="note" style="margin:-8px 0 18px">Making montages works in the desktop app, where AZZARO can reach your clips and songs.</p>' : ''}
    <div class="mtWrap">
-   <section class="card mtStep">${step(1, 'Game')}<div class="mtGames">${MT_GAMES.map(x => `<button class="mtGame${x.id === g.id ? ' on' : ''}" data-mg="${x.id}" style="--c:${x.color}"><b>${esc(x.short)}</b><small>${S.clips.filter(c => clipGame(c) === x.id).length} clips</small></button>`).join('')}</div></section>
-   <section class="card mtStep">${step(2, 'Vibe and style', 'This sets the color, blur, text and how fast it cuts.')}
-    <div class="mtVibes">${vibes.map(x => `<button class="mtVibe${x.id === vb.id ? ' on' : ''}" data-mv="${x.id}"><span class="mtSw" style="background:linear-gradient(135deg,${x.sw.join(',')})"></span><b>${esc(x.name)}${x.def ? ' <em>Default</em>' : ''}</b><small>${esc(x.desc)}</small><i>${esc(x.like)}</i></button>`).join('')}</div>
-    <label class="mtLbl">Layout</label><div class="seg mtSeg">${MT_LAYOUTS.map(([id, n, d]) => `<button data-ml="${id}" class="${(m.layout || 'blur') === id ? 'on' : ''}" title="${esc(d)}">${esc(n)}${id === 'blur' ? ' <em>Default</em>' : ''}</button>`).join('')}</div>
-    ${(m.layout || 'blur') === 'blur' ? `<label class="mtLbl">Clip size</label><div class="seg mtSeg">${MT_FILLS.map(([f, n, d]) => `<button data-mf="${f}" class="${(m.fill ?? .8) == f ? 'on' : ''}" title="${esc(d)}">${esc(n)}${f === .8 ? ' <em>Default</em>' : ''}</button>`).join('')}</div>` : ''}
-    <div class="mtLook"><canvas id="mtLook" width="270" height="480" aria-label="How the layout looks"></canvas><div><p class="hint" style="margin-top:0">${esc((m.layout || 'blur') === 'blur' ? (MT_FILLS.find(x => x[0] == (m.fill ?? .8)) || MT_FILLS[0])[2] : (MT_LAYOUTS.find(x => x[0] === m.layout) || MT_LAYOUTS[0])[2])}.</p><label for="mtTitle" class="mtLbl">Text at the top (optional)</label><input id="mtTitle" maxlength="40" value="${esc(m.title || '')}" placeholder="${esc(vb.text === 'quote' ? 'A line for the quote' : 'Like: clean 1v3')}"><label class="mtChk"><input type="checkbox" id="mtMark" ${m.mark ? 'checked' : ''}> Put my name on it${S.profile?.name ? ` (@${esc(S.profile.name.replace(/\s+/g, '').toLowerCase())})` : ''}</label></div></div>
+   <section class="card mtStep">${step(1, 'Game')}<div class="mtGames">${MT_GAMES.map(x => `<button class="mtGame${x.id === g.id ? ' on' : ''}" data-mg="${x.id}" style="--c:${x.color}"><span class="mtGArt" data-mgart="${x.id}"></span><span class="mtGIc">${MT_ICONS[x.id]}</span><b>${esc(x.short)}</b><small>${S.clips.filter(c => clipGame(c) === x.id).length} clips</small></button>`).join('')}</div></section>
+   <section class="card mtStep">${step(2, 'Vibe and style', 'Each preview uses a frame from your own clips.')}
+    <div class="mtVibes">${vibes.map(x => `<button class="mtVibe${x.id === vb.id ? ' on' : ''}" data-mv="${x.id}"><canvas class="mtVPrev" data-vprev="${x.id}" width="135" height="240"></canvas><span class="mtVTxt"><b>${esc(x.name)}${x.def ? ' <em>Default</em>' : ''}</b><small>${esc(x.desc)}</small><i>${esc(x.like)}</i></span></button>`).join('')}</div>
+    <div class="mtLook"><canvas id="mtLook" data-vprev="${vb.id}" width="270" height="480" aria-label="Preview of your settings"></canvas><div>
+     <label class="mtLbl" style="margin-top:0">Layout</label><div class="mtLays">${MT_LAYOUTS.map(([id, n, d]) => `<button data-ml="${id}" class="mtLay${(m.layout || 'blur') === id ? ' on' : ''}"><span>${MT_ICONS[id]}</span><b>${esc(n)}${id === 'blur' ? ' <em>Default</em>' : ''}</b><small>${esc(d)}</small></button>`).join('')}</div>
+     ${(m.layout || 'blur') === 'blur' ? `<label class="mtLbl">Clip size</label><div class="seg mtSeg">${MT_FILLS.map(([f, n, d]) => `<button data-mf="${f}" class="${(m.fill ?? .8) == f ? 'on' : ''}" title="${esc(d)}">${esc(n)}${f === .8 ? ' <em>Default</em>' : ''}</button>`).join('')}</div>` : ''}
+     <label for="mtTitle" class="mtLbl">Text at the top (optional)</label><input id="mtTitle" maxlength="40" value="${esc(m.title || '')}" placeholder="${esc(vb.text === 'quote' ? 'A line for the quote' : 'Like: clean 1v3')}"><label class="mtChk"><input type="checkbox" id="mtMark" ${m.mark ? 'checked' : ''}> Put my name on it${S.profile?.name ? ` (@${esc(S.profile.name.replace(/\s+/g, '').toLowerCase())})` : ''}</label></div></div>
    </section>
    <section class="card mtStep">${step(3, 'Edit type')}
-    <div class="mtModes"><button class="mtMode${single ? ' on' : ''}" data-mm="single"><b>Single clip</b><small>One clip from start to finish, with the best moment on a beat. Like your four editors.</small></button><button class="mtMode${!single ? ' on' : ''}" data-mm="beat"><b>Beat-cut montage</b><small>Several clips cut to the beat, each kill landing on a beat.</small></button></div>
+    <div class="mtModes"><button class="mtMode${single ? ' on' : ''}" data-mm="single"><span class="mtMIc">${MT_ICONS.single}</span><b>Single clip</b><small>One clip, with a long lead-up and the kill on a beat. Like your four editors.</small></button><button class="mtMode${!single ? ' on' : ''}" data-mm="beat"><span class="mtMIc">${MT_ICONS.beat}</span><b>Beat-cut montage</b><small>Several clips cut to the beat. Each part builds up for about 2 seconds, then the kill lands on a beat.</small></button></div>
     <label class="mtLbl">Length</label><div class="seg mtSeg">${[15, 20, 30, 45].map(n => `<button data-mlen="${n}" class="${+m.len === n ? 'on' : ''}">${n} seconds</button>`).join('')}</div>
+    <label class="mtLbl">After each kill</label><div class="seg mtSeg"><button data-maft="short" class="${m.after !== 'long' ? 'on' : ''}">Move on quickly <em>Default</em></button><button data-maft="long" class="${m.after === 'long' ? 'on' : ''}">Hold a beat longer (good with calm songs)</button></div>
    </section>
-   <section class="card mtStep" id="mtSongs">${step(4, 'Song', 'From your own library. Drop audio files here, or add them. Nothing is downloaded.')}
-    <div class="mtSongs">
-     <label class="mtSong${!m.song ? ' on' : ''}"><input type="radio" name="mts" value="" ${!m.song ? 'checked' : ''}><span><b>No song</b><small>Use the game sound only</small></span></label>
-     ${songs.map(s => `<label class="mtSong${m.song === s.id ? ' on' : ''}"><input type="radio" name="mts" value="${esc(s.id)}" ${m.song === s.id ? 'checked' : ''}><span><input class="mtSName" data-sgname="${esc(s.id)}" value="${esc(s.name)}" maxlength="50" aria-label="Song name"><small>${s.bpm ? `${Math.round(s.bpm)} BPM` : 'Beat found when you use it'}${s.dur ? ` · ${fmtT(s.dur)}` : ''}</small></span><button class="btn-g btn-i" data-sgplay="${esc(s.id)}" aria-label="Play ${esc(s.name)}">${ic('play', 1)}</button><button class="btn-g btn-i" data-sgdel="${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${ic('trash')}</button></label>`).join('')}
+   <section class="card mtStep" id="mtSongs">${step(4, 'Song and sound', 'From your own library. Drop audio files here, or add them. Nothing is downloaded.')}
+    <div class="mtSTools"><div class="pSearch" style="margin:0;flex:1;max-width:none">${ic('search')}<input id="mtSQ" value="${esc(SONG_Q)}" placeholder="Search your songs" autocomplete="off" aria-label="Search your songs"></div><button class="btn-p" id="mtAddSong">${ic('plus')} Add songs</button></div>
+    <div class="mtFolders">${[['all','All songs'], ...MT_GAMES.map(x => [x.id, x.short]), ...SONG_TAGS].map(([id, n]) => `<button data-sf="${id}" class="${folder === id ? 'on' : ''}">${MT_ICONS[id] ? `<i>${MT_ICONS[id]}</i>` : ''}${esc(n)} <small>${id === 'all' ? (S.songs || []).length : (S.songs || []).filter(s => s.game === id || s.tag === id).length}</small></button>`).join('')}</div>
+    <div class="mtSongs" id="mtDropZone">
+     <label class="mtSong${!m.song ? ' on' : ''}"><input type="radio" name="mts" value="" ${!m.song ? 'checked' : ''}><span class="mtCov">${MT_ICONS.note}</span><span><b>No song</b><small>Use the game sound only</small></span></label>
+     ${songs.map(s => `<label class="mtSong${m.song === s.id ? ' on' : ''}"><input type="radio" name="mts" value="${esc(s.id)}" ${m.song === s.id ? 'checked' : ''}><span class="mtCov"><img data-sgcover="${esc(s.id)}" alt="" ${s.cover ? `src="${esc(s.cover)}"` : 'hidden'}><i ${s.cover ? 'hidden' : ''}>${MT_ICONS.note}</i></span><span class="mtSMain"><input class="mtSName" data-sgname="${esc(s.id)}" value="${esc(s.name)}" maxlength="50" aria-label="Song name"><small>${esc([s.artist, s.bpm ? Math.round(s.bpm) + ' BPM' : '', s.dur ? fmtT(s.dur) : ''].filter(Boolean).join(' · ') || 'Beat found when you use it')}</small></span>
+       <select data-sggame="${esc(s.id)}" aria-label="Game folder"><option value="">Any game</option>${MT_GAMES.map(x => `<option value="${x.id}" ${s.game === x.id ? 'selected' : ''}>${esc(x.short)}</option>`).join('')}</select>
+       <select data-sgtag="${esc(s.id)}" aria-label="Vibe folder"><option value="">Any vibe</option>${SONG_TAGS.map(([id, n]) => `<option value="${id}" ${s.tag === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+       <button class="btn-g btn-i" data-sgplay="${esc(s.id)}" aria-label="Play ${esc(s.name)}">${ic('play', 1)}</button><button class="btn-g btn-i" data-sgdel="${esc(s.id)}" aria-label="Remove ${esc(s.name)}">${ic('trash')}</button></label>`).join('')}
+     ${(S.songs || []).length && !songs.length ? '<p class="hint">No songs match.</p>' : ''}
     </div>
-    <div class="mtDrop" id="mtDrop">${ic('up')} Drop songs here, or <button class="btn-g" id="mtAddSong">Add songs</button></div>
+    <div class="mtDrop" id="mtDrop">${ic('up')} Drop song files anywhere in this box to add them</div>
     <p class="hint">Ideas for ${esc(vb.name.toLowerCase())}: ${esc(vb.songs)}.</p>
+    ${song ? `<label class="mtLbl">Which part of ${esc(song.name)}</label><div class="mtTrim"><canvas id="mtWave"></canvas><div class="row"><button class="btn-g" id="mtTrimPlay">${ic('play', 1)} Play this part</button><button class="btn-g" id="mtTrimAuto">Pick the loudest part</button><span class="hint" id="mtTrimInfo" style="margin:0">Loading the song…</span></div></div>` : ''}
+    <label class="mtLbl">Sound mix</label>
+    <div class="mtMix">${song ? `<div class="mtMixRow"><span>Game</span><input type="range" id="mtMix" min="0" max="100" step="1" value="${mix}" aria-label="Game and song mix"><span>Song</span></div><p class="hint" id="mtMixInfo" style="margin:4px 0 10px">Game ${gv}% · Song ${sv}%</p>` : '<p class="hint" style="margin:0 0 10px">Add a song to mix it with the game sound.</p>'}
+     <div class="mtFades"><span>Game sound</span><label>Fade in ${fadeSel('mtGIn', m.gFadeIn)}</label><label>Fade out ${fadeSel('mtGOut', m.gFadeOut)}</label></div>
+     ${song ? `<div class="mtFades"><span>Song</span><label>Fade in ${fadeSel('mtSIn', m.sFadeIn)}</label><label>Fade out ${fadeSel('mtSOut', m.sFadeOut)}</label></div>` : ''}</div>
    </section>
    <section class="card mtStep">${step(5, single ? 'Clip' : 'Clips', single ? 'Pick the one clip to edit.' : 'Pick the clips to use. AZZARO finds the best moment in each.')}
-    <div class="row" style="margin-bottom:10px"><span class="hint" style="margin:0">${forGame.length ? `${forGame.length} ${esc(g.short)} clip${forGame.length === 1 ? '' : 's'}` : `No clips are marked as ${esc(g.short)} yet, so all clips show`}</span>${forGame.length ? `<label class="mtChk" style="margin-left:auto"><input type="checkbox" id="mtAll" ${m.allClips ? 'checked' : ''}> Show all clips</label>` : ''}${!single ? `<button class="btn-g" id="mtAuto">Pick the newest 6</button>` : ''}</div>
-    ${shown.length ? `<div class="mtClips">${shown.slice(0, 60).map(c => { const on = m.clips.includes(c.id); return `<button class="mtClip${on ? ' on' : ''}" data-mc="${esc(c.id)}"><video muted preload="metadata" src="${esc(mediaSrc(c.src))}#t=1"></video><b>${esc(c.title)}</b>${on && !single ? `<em>${m.clips.indexOf(c.id) + 1}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty">No clips yet. Connect Medal in Clips first. <button class="btn-g" data-go="clips">Clips</button></div>`}
+    <div class="row" style="margin-bottom:10px"><span class="hint" style="margin:0">${forGame.length ? `${forGame.length} ${esc(g.short)} clip${forGame.length === 1 ? '' : 's'}, ${m.clips.length} picked` : `No clips are marked as ${esc(g.short)} yet, so all clips show`}</span>${forGame.length ? `<label class="mtChk" style="margin-left:auto"><input type="checkbox" id="mtAll" ${m.allClips ? 'checked' : ''}> Show all clips</label>` : ''}${!single ? `<button class="btn-g" id="mtAuto">Pick the newest 6</button>` : ''}</div>
+    ${shown.length ? `<div class="mtClips">${shown.slice(0, 80).map(c => { const on = m.clips.includes(c.id); return `<button class="mtClip${on ? ' on' : ''}" data-mc="${esc(c.id)}"><video muted preload="none" data-lsrc="${esc(mediaSrc(c.src))}#t=1"></video><b>${esc(c.title)}</b>${on && !single ? `<em>${m.clips.indexOf(c.id) + 1}</em>` : on ? `<em>${ic('check')}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty">No clips yet. Connect Medal in Clips first. <button class="btn-g" data-go="clips">Clips</button></div>`}
    </section>
-   <section class="card mtStep" id="mtReview">${step(6, 'Review and render', 'Check the moments it picked, swap or drop any, then render.')}
+   <section class="card mtStep" id="mtReview">${step(6, 'Review and render', 'Find the moments, check them, then render.')}
     <div id="mtPlan">${planHTML()}</div>
-    <div class="row mtGoRow"><button class="btn-g" id="mtFind" ${m.clips.length && D ? '' : 'disabled'}>${ic('wand')} ${MT_PLAN ? 'Pick again' : 'Find the best moments'}</button><button class="btn-g" id="mtPrev" ${MT_PLAN ? '' : 'disabled'}>${ic('play', 1)} Preview</button><button class="btn-p" id="mtRender" ${MT_PLAN ? '' : 'disabled'}>${ic('film')} Render the video</button></div>
+    <div class="row mtGoRow"><button class="btn-g" id="mtFind" ${D ? '' : 'disabled'}>${ic('wand')} ${MT_PLAN ? 'Pick again' : 'Find the best moments'}</button><button class="btn-g" id="mtPrev" ${D ? '' : 'disabled'}>${ic('play', 1)} Preview</button><button class="btn-p" id="mtRender" ${D ? '' : 'disabled'}>${ic('film')} Render the video</button></div>
     <p class="hint" id="mtMsg" role="status">${esc(MT_BUSY)}</p><div class="pbar" id="mtBarW" hidden><i id="mtBar" style="transition:none"></i></div>
     <div class="mtStage" id="mtStage" hidden><canvas id="mtCanvas"></canvas><button class="btn-g" id="mtStop">Stop</button></div>
     ${MT_OUT ? outHTML() : ''}
    </section>
-   ${(S.montages || []).length ? `<section class="card mtStep">${step('', 'Your montages')}<div class="mtClips">${S.montages.slice(0, 12).map(x => `<button class="mtClip" data-mo="${esc(x.id)}"><video muted preload="metadata" src="${esc(D ? D.mediaUrl(x.path) : '')}#t=1"></video><b>${esc(x.name)}</b></button>`).join('')}</div></section>` : ''}
+   ${(S.montages || []).length ? `<section class="card mtStep">${step('', 'Your montages')}<div class="mtClips">${S.montages.slice(0, 12).map(x => `<button class="mtClip" data-mo="${esc(x.id)}"><video muted preload="none" data-lsrc="${esc(D ? D.mediaUrl(x.path) : '')}#t=1"></video><b>${esc(x.name)}</b></button>`).join('')}</div></section>` : ''}
    </div>`;
   bindMontage();
-  drawLook();
+  lazyVideos(main); paintPreviews(); paintGameArt(); drawWave(); fillCovers();
 };
 function planHTML(){
   if (!MT_PLAN) return `<p class="hint">Pick your clips above, then press Find the best moments.</p>`;
@@ -2720,8 +2874,17 @@ function bindMontage(){
   main.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { m.fill = +b.dataset.mf; sfx(); re(); });
   main.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { if (m.mode === b.dataset.mm) return; m.mode = b.dataset.mm; if (m.mode === 'single') m.clips = m.clips.slice(0, 1); replan(); sfx(); re(); });
   main.querySelectorAll('[data-mlen]').forEach(b => b.onclick = () => { m.len = +b.dataset.mlen; replan(); re(); });
-  $('mtTitle').oninput = e => { m.title = e.target.value; save(); drawLook(); }; $('mtMark').onchange = e => { m.mark = e.target.checked; save(); drawLook(); };
-  main.querySelectorAll('input[name=mts]').forEach(r => r.onchange = () => { m.song = r.value; replan(); re(); });
+  $('mtTitle').oninput = e => { m.title = e.target.value; save(); paintPreviews(); }; $('mtMark').onchange = e => { m.mark = e.target.checked; save(); paintPreviews(); };
+  main.querySelectorAll('[data-maft]').forEach(b => b.onclick = () => { m.after = b.dataset.maft; replan(); sfx(); re(); });
+  main.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { m.songFolder = b.dataset.sf; sfx(); re(); });
+  let sqT; $('mtSQ').oninput = e => { SONG_Q = e.target.value; clearTimeout(sqT); sqT = setTimeout(() => { const pos = e.target.selectionStart; rerender(); const q = $('mtSQ'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 180); };
+  main.querySelectorAll('[data-sggame]').forEach(sel => { sel.onclick = e => e.stopPropagation(); sel.onchange = () => { const x = S.songs.find(y => y.id === sel.dataset.sggame); if (x) { x.game = sel.value; save(); } }; });
+  main.querySelectorAll('[data-sgtag]').forEach(sel => { sel.onclick = e => e.stopPropagation(); sel.onchange = () => { const x = S.songs.find(y => y.id === sel.dataset.sgtag); if (x) { x.tag = sel.value; save(); } }; });
+  if ($('mtMix')) $('mtMix').oninput = e => { m.mix = +e.target.value / 100; const gv = Math.round(Math.min(1, 2 * (1 - m.mix)) * 100), sv = Math.round(Math.min(1, 2 * m.mix) * 100); $('mtMixInfo').textContent = `Game ${gv}% · Song ${sv}%`; if (MT_PLAN) MT_PLAN.o = {...MT_PLAN.o, mix:m.mix}; save(); };
+  [['mtGIn','gFadeIn'],['mtGOut','gFadeOut'],['mtSIn','sFadeIn'],['mtSOut','sFadeOut']].forEach(([id, k]) => { if ($(id)) $(id).onchange = e => { m[k] = +e.target.value; if (MT_PLAN) MT_PLAN.o = {...MT_PLAN.o, [k]:m[k]}; save(); }; });
+  if ($('mtTrimPlay')) $('mtTrimPlay').onclick = () => playTrim($('mtTrimPlay'));
+  if ($('mtTrimAuto')) $('mtTrimAuto').onclick = async () => { const song = S.songs.find(x => x.id === m.song); if (!song) return; try { const w = await songWave(song), len = Math.min(trimLen(), w.dur), n = w.peaks.length, win = Math.max(1, Math.round(len / w.dur * n)); let best = 0, bi = 0, sum = 0; for (let i = 0; i < n; i++) { sum += w.peaks[i]; if (i >= win) sum -= w.peaks[i - win]; if (i >= win - 1 && sum > best) { best = sum; bi = i - win + 1; } } m.songStart = bi / n * w.dur; song.start = m.songStart; applySongStart(); save(); drawWave(); } catch (e) { toast("Couldn't read this song."); } };
+  main.querySelectorAll('input[name=mts]').forEach(r => r.onchange = () => { m.song = r.value; const sg = S.songs.find(x => x.id === m.song); m.songStart = sg && sg.start != null ? sg.start : null; if (trimAudio) { trimAudio.pause(); trimAudio = null; } replan(); re(); });
   main.querySelectorAll('[data-sgname]').forEach(i => { i.onclick = e => e.preventDefault(); i.onchange = () => { const s = S.songs.find(x => x.id === i.dataset.sgname); if (s) { s.name = i.value.trim().slice(0, 50) || s.name; save(); } }; });
   main.querySelectorAll('[data-sgplay]').forEach(b => b.onclick = e => { e.preventDefault(); const s = S.songs.find(x => x.id === b.dataset.sgplay); if (s && D) previewSong(s, b); });
   main.querySelectorAll('[data-sgdel]').forEach(b => b.onclick = e => { e.preventDefault(); const s = S.songs.find(x => x.id === b.dataset.sgdel); if (!s) return; S.songs = S.songs.filter(x => x !== s); if (m.song === s.id) m.song = ''; D && D.removeSong(s.path); replan(); re(); toast(`Removed ${s.name}.`); });
@@ -2734,22 +2897,32 @@ function bindMontage(){
     b.onclick = () => { const id = b.dataset.mc; if (m.mode === 'single') m.clips = [id]; else m.clips = m.clips.includes(id) ? m.clips.filter(x => x !== id) : [...m.clips, id].slice(0, 20); replan(); sfx(); re(); }; });
   main.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { const x = S.montages.find(y => y.id === b.dataset.mo); if (x) clipPlayer({id:x.id, title:x.name, at:x.at, src:{type:'path', value:x.path}}, S.montages.map(y => ({id:y.id, title:y.name, at:y.at, src:{type:'path', value:y.path}}))); });
   const msg = t => { MT_BUSY = t; if ($('mtMsg')) $('mtMsg').textContent = t; };
-  $('mtFind').onclick = async () => { const b = $('mtFind'); b.disabled = true; MT_OUT = null; try { MT_PLAN = await planEdit({...m}, msg); msg(''); } catch (e) { msg(`Couldn't plan it: ${e.message || e}.`); } rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); };
+  const findPlan = async () => {
+    if (!m.clips.length) { const pool = S.clips.filter(c => clipPath(c)), mine = pool.filter(c => clipGame(c) === m.game); m.clips = (mine.length ? mine : pool).slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, m.mode === 'single' ? 1 : 6).map(c => c.id); }
+    if (!m.clips.length) { msg('Add some clips first. AZZARO reads them from your Medal folder in Clips.'); return false; }
+    ['mtFind','mtPrev','mtRender'].forEach(id => $(id) && ($(id).disabled = true)); MT_OUT = null; msg('Looking through your clips for the best moments…');
+    try { MT_PLAN = await planEdit({...m}, msg); if (!MT_PLAN || !MT_PLAN.segs || !MT_PLAN.segs.length) throw new Error('no moments were found in those clips'); msg(''); return true; }
+    catch (e) { MT_PLAN = null; logErr('plan', e); msg(`Couldn't find moments: ${e.message || e}. Try other clips, or pick fewer.`); return false; }
+    finally { ['mtFind','mtPrev','mtRender'].forEach(id => $(id) && ($(id).disabled = false)); }
+  };
+  $('mtFind').onclick = async () => { await findPlan(); rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); };
   main.querySelectorAll('[data-sup]').forEach(b => b.onclick = () => { const i = +b.dataset.sup, s = MT_PLAN.segs; [s[i - 1], s[i]] = [s[i], s[i - 1]]; retime(MT_PLAN); rerender(); });
   main.querySelectorAll('[data-sdn]').forEach(b => b.onclick = () => { const i = +b.dataset.sdn, s = MT_PLAN.segs; [s[i + 1], s[i]] = [s[i], s[i + 1]]; retime(MT_PLAN); rerender(); });
   main.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { MT_PLAN.segs.splice(+b.dataset.sdel, 1); retime(MT_PLAN); rerender(); });
   main.querySelectorAll('[data-sswap]').forEach(b => b.onclick = () => swapDialog(+b.dataset.sswap));
   const stage = (on) => { $('mtStage').hidden = !on; $('mtBarW').hidden = !on; ['mtFind','mtPrev','mtRender'].forEach(id => $(id).disabled = on); };
   const play = async record => {
-    if (!MT_PLAN || RENDER) return; if (GAME.on || playing.size) { toast('Close your game first. Rendering uses your PC while it runs.'); return; }
-    MT_PLAN.vibe = mtVibe(m.game, m.vibe); MT_PLAN.o = {...MT_PLAN.o, layout:m.layout, fill:m.fill ?? .8, title:m.title, mark:m.mark, vibe:m.vibe};
+    if (RENDER) return;
+    if (!MT_PLAN) { const ok = await findPlan(); if (!ok) return; rerender(); return play(record); }
+    if (record && (GAME.on || playing.size)) toast('A game is open, so the render may take longer.');
+    MT_PLAN.vibe = mtVibe(m.game, m.vibe); MT_PLAN.o = {...MT_PLAN.o, layout:m.layout, fill:m.fill ?? .8, title:m.title, mark:m.mark, vibe:m.vibe, mix:mixOf(m), gFadeIn:m.gFadeIn, gFadeOut:m.gFadeOut, sFadeIn:m.sFadeIn, sFadeOut:m.sFadeOut}; applySongStart();
     stage(true); msg(record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview');
     const cv = document.createElement('canvas'); let out = null; const nm = (m.title || `${MT_GAMES.find(x => x.id === m.game).short} ${mtVibe(m.game, m.vibe).name}`).slice(0, 50), mGame = m.game, mVibe = m.vibe;
     try { out = await runEdit(MT_PLAN, {canvas:cv, view:$('mtCanvas'), record, w:record ? 1080 : 540, h:record ? 1920 : 960, onStep:t => msg(t || (record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview')), onProgress:p => { if ($('mtBar')) $('mtBar').style.width = (p * 100) + '%'; }}); }
-    catch (e) { msg(`That didn't work: ${e.message || e}.`); stage(false); return; }
+    catch (e) { logErr(record ? 'render' : 'preview', e); msg(`That didn't work: ${e.message || e}. The details are in AZZARO's error log (Settings, then Updates and data).`); stage(false); return; }
     if (!$('mtStage')) return; stage(false);
     if (record && out && out.blob.size) { msg('Saving…');
-      const r = await D.saveMontage(new Uint8Array(await out.blob.arrayBuffer()), nm, out.ext); if (!r.ok) { msg(`Couldn't save it: ${r.error}.`); return; }
+      const r = await D.saveMontage(new Uint8Array(await out.blob.arrayBuffer()), nm, out.ext); if (!r.ok) { logErr('save', r.error); msg(`Couldn't save it: ${r.error}.`); return; }
       MT_OUT = r; (S.montages ||= []).unshift({id:'m' + Date.now().toString(36), name:r.name.replace(/\.\w+$/, ''), path:r.path, game:mGame, vibe:mVibe, at:Date.now()}); save(); msg(''); blip(990, .12); rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); toast('Your montage is ready.'); }
     else msg('');
   };
@@ -2766,20 +2939,133 @@ function swapDialog(i){
       MT_PLAN.segs[i] = {clip:c.id, title:c.title, path:clipPath(c), from, len, at:seg.at, kill:pk - from, shots:mo.shots.filter(t => t >= from && t <= from + len).map(t => t - from)}; retime(MT_PLAN); closeBox(); rerender(); });
   }, true);
 }
-// A small sketch of the chosen layout and vibe, drawn with shapes (no clip needed).
-function drawLook(){
-  const cv = $('mtLook'); if (!cv) return; const m = mtState(), vb = mtVibe(m.game, m.vibe), x = cv.getContext('2d'), W = cv.width, H = cv.height, lay = m.layout || 'blur';
-  const scene = (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, vb.sw[1]); g.addColorStop(.55, vb.sw[2]); g.addColorStop(1, vb.sw[0]); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = vb.sw[0]; c.fillRect(0, h * .62, w, h * .38); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(w * .48, h * .45, w * .04, h * .1); c.fillRect(w * .44, h * .49, w * .12, h * .02); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(w * .05, h * .05, w * .25, h * .07); };
-  const fg = document.createElement('canvas'); fg.width = 320; fg.height = 180; const fx = fg.getContext('2d'); scene(fx, 320, 180);
-  x.filter = 'none'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-  if (lay === 'blur') { x.filter = 'blur(10px) brightness(.7)'; x.drawImage(fg, -W * .9, -10, W * 2.8, H + 20); x.filter = 'none'; }
-  if (lay === 'crop') x.drawImage(fg, (W - H * 16 / 9) / 2, 0, H * 16 / 9, H);
-  else { const f = lay === 'blur' ? (m.fill ?? .8) : 0, bh = f ? H * f : W * 9 / 16, sc = Math.max(W / 320, bh / 180), dw = 320 * sc, dh = 180 * sc, ch = vb.cine ? bh * .76 : bh; x.save(); x.beginPath(); x.rect(0, H / 2 - ch / 2, W, ch); x.clip(); x.drawImage(fg, (W - dw) / 2, (H - dh) / 2, dw, dh); x.restore(); }
-  drawText(x, W, H, W / 1080, vb, {title:m.title || (vb.text === 'quote' ? 'One more round' : 'clean 1v3'), mark:m.mark, layout:m.layout || 'blur', fill:m.fill ?? .8}, 1);
+
+/* =============== 4.4: performance follows focus =============== */
+// While you're in AZZARO it runs at full speed. Click into a game or anything else, and AZZARO steps back.
+let perfLast = '';
+function perfNow(){ if (!D || !D.perfMode) return; const s = set(), lvl = s.bgLight === false ? 'normal' : (document.hidden || !document.hasFocus()) ? 'low' : 'high'; if (lvl !== perfLast) { perfLast = lvl; D.perfMode(lvl); } }
+addEventListener('focus', () => setTimeout(perfNow, 0)); addEventListener('blur', () => setTimeout(perfNow, 0)); document.addEventListener('visibilitychange', perfNow); setInterval(perfNow, 5000);
+
+/* =============== 4.4: updates you can see =============== */
+const UPD = {ver:'', state:'', pct:0, t0:0, later:0};
+function updBanner(){
+  let b = $('updBar'); if (!UPD.ver || UPD.state === 'busy' || UPD.state === 'ready') { b && b.remove(); return; }
+  if (Date.now() < UPD.later) { b && b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'updBar'; b.className = 'updBar'; b.setAttribute('role', 'alert'); document.body.appendChild(b); }
+  b.innerHTML = `<span class="updIc">${ic('down')}</span><div><b>AZZARO needs to update</b><small>Version ${esc(UPD.ver)} is ready to download.${UPD.state === 'error' ? ' The last try didn\'t finish, so try again.' : ''}</small></div><button class="btn-p" id="updNow">Update now</button><button class="btn-g" id="updLater">Later</button>`;
+  $('updNow').onclick = updStart; $('updLater').onclick = () => { UPD.later = Date.now() + 2 * 36e5; updBanner(); };
+}
+function updLock(){
+  let L = $('updLock'); if (UPD.state !== 'busy' && UPD.state !== 'ready') { L && L.remove(); return; }
+  if (!L) { L = document.createElement('div'); L.id = 'updLock'; L.className = 'updLock'; L.setAttribute('role', 'dialog'); L.setAttribute('aria-modal', 'true'); L.setAttribute('aria-label', 'AZZARO is updating'); document.body.appendChild(L);
+    L.innerHTML = `<div class="updBox"><div class="updRing"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="updTrack"/><circle cx="60" cy="60" r="52" class="updFill" id="updFill"/></svg><b id="updPct">0%</b></div><h2>AZZARO is updating</h2><p id="updWhat">Getting version ${esc(UPD.ver)}…</p><div class="pbar"><i id="updBarI" style="transition:width .3s"></i></div><p class="hint" id="updLeft">Working out how long this takes…</p><p class="hint">AZZARO restarts by itself when it's done. Please keep it open.</p></div>`;
+    L.addEventListener('keydown', e => e.preventDefault(), true); }
+  const p = Math.max(0, Math.min(100, UPD.pct)), c = 2 * Math.PI * 52;
+  $('updPct').textContent = Math.floor(p) + '%'; $('updBarI').style.width = p + '%'; $('updFill').style.strokeDasharray = `${c * p / 100} ${c}`;
+  if (UPD.state === 'ready') { $('updWhat').textContent = 'Installing the update. AZZARO will restart in a moment.'; $('updLeft').textContent = 'Almost done'; }
+  else if (UPD.bps > 0 && UPD.total) { const left = Math.max(0, (UPD.total - UPD.done) / UPD.bps); $('updWhat').textContent = `Downloading version ${UPD.ver} · ${(UPD.done / 1048576).toFixed(0)} of ${(UPD.total / 1048576).toFixed(0)} MB`; $('updLeft').textContent = left < 5 ? 'A few seconds left' : left < 60 ? `About ${Math.ceil(left / 5) * 5} seconds left` : `About ${Math.ceil(left / 60)} minute${Math.ceil(left / 60) === 1 ? '' : 's'} left`; }
+}
+function updStart(){ if (!D || !D.downloadUpdate) return; if (GAME.on || playing.size) { toast('Close your game first, then update.'); return; } if (RENDER) { toast('Your montage is still rendering. Update when it finishes.'); return; } UPD.state = 'busy'; UPD.pct = 0; UPD.t0 = Date.now(); closeBox && $('dlgBox') && $('dlgBox').open && closeBox(); updBanner(); updLock(); D.downloadUpdate().then(ok => { if (!ok) { UPD.state = 'error'; updLock(); updBanner(); } }); }
+function startUpdates(){
+  if (!D || !D.onUpdateAvailable) return;
+  D.onUpdateAvailable(({version}) => { if (UPD.state === 'busy' || UPD.state === 'ready') return; UPD.ver = version; if (UPD.state !== 'error') UPD.state = 'available'; updBanner(); const f = $('sideFoot'); if (f) { f.innerHTML = `<button class="btn-p" id="upGo" style="width:100%">${ic('down')} Update now</button>`; $('upGo').onclick = updStart; } if (S.view === 'settings') rerender(); });
+  D.onUpdateProgress(({percent, transferred, total, bps}) => { UPD.state = 'busy'; UPD.pct = percent; UPD.done = transferred; UPD.total = total; UPD.bps = bps; updLock(); });
+  D.onUpdateReady(({version}) => { UPD.ver = version || UPD.ver; UPD.state = 'ready'; UPD.pct = 100; updLock(); });
+  D.onUpdateError(() => { if (UPD.state === 'busy') { UPD.state = 'error'; updLock(); UPD.later = 0; updBanner(); toast("The update didn't finish. Check your internet, then press Update now again."); } });
+  D.onUpdateNone && D.onUpdateNone(() => { UPD.none = Date.now(); if (S.view === 'settings') { const el = $('updStat'); if (el) el.textContent = `You have the newest version (${VERSION}).`; } });
+  const tick = () => { if (!GAME.on && !playing.size) D.checkUpdates?.(); setTimeout(tick, 3 * 36e5); }; setTimeout(tick, 6000);
+}
+
+/* =============== 4.4: a clearer Settings page =============== */
+const SET_CATS = [
+  ['look','Look and feel','palette','Theme, colors, animations and sounds', ['Look','Motion and sound']],
+  ['streams','Streamers and tabs','core','Your streamer tabs, previews and archive', ['Tabs','Streamers']],
+  ['games','Games','games','Launchers, the top banner and what happens when you play', ['Games']],
+  ['clips','Clips and montage','clips','Your Medal folder and montage saves', ['Clips','Montage']],
+  ['connect','Connections','link','Twitch and Discord', ['Twitch','Discord']],
+  ['alerts','Alerts and startup','bell','Live alerts, hotkey and starting with Windows', ['Live alerts','Shortcuts and startup']],
+  ['perf','Performance','bolt','How much of your PC AZZARO uses', ['Performance']],
+  ['data','Updates and data','down','Updates, backups, the error log and starting over', ['Updates','Your data']]];
+let SET_Q = '';
+const V_settings_44 = V.settings;
+V.settings = () => {
+  V_settings_44(); const s = set(), box = main.querySelector('.set'); if (!box) return;
+  const extra = document.createElement('div');
+  extra.innerHTML = `<section class="card"><h3>Performance</h3><p>AZZARO runs at full speed while you're using it, and steps back the moment you click into a game or anything else.</p>
+     <label class="sw"><span>Use less of my PC when AZZARO isn't in front<small>On by default. While AZZARO is the window you're using, it gets the PC first so it doesn't lag, even with Epic or Ubisoft open.</small></span><input type="checkbox" id="setBg" ${s.bgLight !== false ? 'checked' : ''}></label>
+     <p class="hint">Pause AZZARO while I play is under Games. Animations can be calmer under Look and feel.</p></section>
+   <section class="card"><h3>Updates</h3><p>AZZARO never updates without telling you. When a new version is out, a bar shows at the top with Update now.</p>
+     <div class="sw"><span>Version ${esc(VERSION)}<small id="updStat">${UPD.ver ? `Version ${esc(UPD.ver)} is ready to download` : UPD.none ? 'You have the newest version' : D ? 'Checks every few hours' : 'Updates work in the desktop app'}</small></span>${UPD.ver ? '<button class="btn-p" id="setUpd">Update now</button>' : `<button class="btn-g" id="setChk" ${D ? '' : 'disabled'}>Check for updates</button>`}</div>
+     <div class="sw"><span>Error log<small>If a montage or something else fails, the details are saved on this PC</small></span><button class="btn-g" id="setLog" ${D ? '' : 'disabled'}>Open the log</button></div></section>`;
+  [...extra.children].forEach(c => box.appendChild(c));
+  const secs = [...box.children].filter(x => x.matches('section'));
+  secs.forEach(sec => { const t = (sec.querySelector('h3')?.textContent || '').trim(), c = SET_CATS.find(x => x[4].includes(t)); sec.dataset.cat = c ? c[0] : 'data'; });
+  const cat = SET_CATS.some(c => c[0] === S.setCat) ? S.setCat : 'look';
+  const wrap = document.createElement('div'); wrap.className = 'setWrap';
+  wrap.innerHTML = `<nav class="setNav" aria-label="Settings sections">${SET_CATS.map(([id, n, i, d]) => `<button data-scat="${id}" class="${id === cat && !SET_Q ? 'on' : ''}"><span>${ic(i === 'palette' ? 'image' : i)}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span></button>`).join('')}</nav>`;
+  box.parentNode.insertBefore(wrap, box); wrap.appendChild(box); box.classList.add('setOne');
+  const head = main.querySelector('.head'); if (head) { head.querySelector('p').textContent = 'Pick a section on the left, or search for a setting.'; const sq = document.createElement('div'); sq.className = 'pSearch setSearch'; sq.innerHTML = `${ic('search')}<input id="setQ" value="${esc(SET_Q)}" placeholder="Search settings, like hotkey or Medal" autocomplete="off" aria-label="Search settings">`; head.appendChild(sq); }
+  const show = () => { const q = SET_Q.trim().toLowerCase(); let any = false;
+    secs.forEach(sec => { if (!q) { sec.hidden = sec.dataset.cat !== cat; sec.querySelectorAll('[data-qhide]').forEach(r => { r.hidden = false; delete r.dataset.qhide; }); return; }
+      const hit = sec.textContent.toLowerCase().includes(q); sec.hidden = !hit; if (hit) any = true;
+      if (hit) { const head3 = (sec.querySelector('h3')?.textContent + ' ' + (sec.querySelector('p')?.textContent || '')).toLowerCase().includes(q); sec.querySelectorAll(':scope > .sw, :scope > label.sw').forEach(r => { const m = head3 || r.textContent.toLowerCase().includes(q); r.hidden = !m; if (!m) r.dataset.qhide = 1; else delete r.dataset.qhide; }); } });
+    let none = $('setNone'); if (q && !any) { if (!none) { none = document.createElement('p'); none.id = 'setNone'; none.className = 'empty'; box.appendChild(none); } none.textContent = `No setting matches "${SET_Q.trim()}".`; } else none && none.remove();
+    wrap.querySelectorAll('[data-scat]').forEach(b => b.classList.toggle('on', !q && b.dataset.scat === cat)); };
+  show();
+  wrap.querySelectorAll('[data-scat]').forEach(b => b.onclick = () => { S.setCat = b.dataset.scat; SET_Q = ''; save(); sfx('nav'); rerender(); scrollTo(0, 0); });
+  if ($('setQ')) $('setQ').oninput = e => { SET_Q = e.target.value; show(); };
+  $('setBg').onchange = e => { s.bgLight = e.target.checked; save(); sfx(e.target.checked ? 'on' : 'off'); perfLast = ''; perfNow(); };
+  if ($('setChk')) $('setChk').onclick = () => { $('updStat').textContent = 'Checking…'; D.checkUpdates().then(ok => { if (!ok) $('updStat').textContent = 'This copy of AZZARO updates by downloading the new installer.'; }); setTimeout(() => { const el = $('updStat'); if (el && el.textContent === 'Checking…') el.textContent = `You have the newest version (${VERSION}).`; }, 12000); };
+  if ($('setUpd')) $('setUpd').onclick = updStart;
+  if ($('setLog')) $('setLog').onclick = () => D.openErrorLog();
+};
+
+/* =============== 4.4: clearer game news and patch notes =============== */
+const PATCH_RE = /patch|hot ?fix|update|season|notes|maintenance|operation|balance|changelog|y\d+s\d|version \d|v\d+\.\d+|release notes|chapter \d/i;
+const stripTags = t => String(t || '').replace(/\[\/?[^\]]{1,20}\]/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\{STEAM_CLAN_IMAGE\}\S*/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+function newsFor(g){
+  if (!D) return Promise.resolve([]);
+  return cached('news44:' + g.id + g.name, 36e5, async () => {
+    const items = [], seen = new Set();
+    const sid = g.launcher === 'steam' && /^\d+$/.test(g.appId || '') ? g.appId : (STEAM_IDS.find(([r]) => r.test(g.name)) || [])[1];
+    const push = n => { const k = n.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60); if (!k || seen.has(k)) return; seen.add(k); items.push(n); };
+    if (sid) { try { const j = JSON.parse(await D.fetchText(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${sid}&count=8&maxlength=240&format=json`)); for (const n of j?.appnews?.newsitems || []) if (/^https:\/\//.test(n.url)) { const official = /announce|patch|update/i.test(n.feedlabel || '') || n.feed_type === 1; push({title:stripTags(n.title), url:n.url, at:n.date * 1000, src:official ? 'Official, from the game team' : (n.feedlabel || 'Steam'), game:g.name, gid:g.id, sum:stripTags(n.contents).slice(0, 200), kind:PATCH_RE.test(n.title) || (official && PATCH_RE.test(n.contents || '')) ? 'patch' : 'news', official}); } } catch (e) {} }
+    try { const xml = await D.fetchText(`https://news.google.com/rss/search?q=${encodeURIComponent('"' + g.name + '" update OR patch OR season')}&hl=en-US&gl=US&ceid=US:en`);
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      for (const it of [...doc.querySelectorAll('item')].slice(0, 8)) { const url = it.querySelector('link')?.textContent || ''; const t = (it.querySelector('title')?.textContent || '').replace(/\s+-\s+[^-]+$/, ''); if (/^https:\/\//.test(url)) push({title:t, url, at:Date.parse(it.querySelector('pubDate')?.textContent || '') || 0, src:it.querySelector('source')?.textContent || 'News', game:g.name, gid:g.id, sum:'', kind:PATCH_RE.test(t) ? 'patch' : 'news'}); } } catch (e) {}
+    return items.sort((a, b) => b.at - a.at).slice(0, 12);
+  });
+}
+const NEWS_F = {game:'all'};
+const newsItem = (n, big) => { const g = S.games.find(x => x.id === n.gid), col = g && g.color || 'var(--acc)';
+  return `<a class="nw${big ? ' nwBig' : ''}${n.kind === 'patch' ? ' nwPatch' : ''}" href="${esc(n.url)}" target="_blank" rel="noopener" style="--c:${esc(col)}"><span class="nwArt" data-nwart="${esc(n.gid || '')}"></span><span class="nwBody"><span class="nwTop"><span class="nwKind">${n.kind === 'patch' ? ic('settings') + ' Patch notes' : ic('news') + ' News'}</span><span class="nwGame">${esc(n.game)}</span></span><b>${esc(n.title)}</b>${n.sum ? `<span class="nwSum">${esc(n.sum)}${n.sum.length >= 200 ? '…' : ''}</span>` : ''}<small>${esc(n.src)}${n.at ? ' · ' + esc(timeAgo(new Date(n.at).toISOString())) : ''} · Opens in your browser ${ic('ext')}</small></span></a>`; };
+async function fillNews(box, games){
+  if (!box) return;
+  if (!D) { box.innerHTML = `<div class="empty">News and patch notes for your games load here in the desktop app.</div>`; return; }
+  const one = games.length === 1;
+  box.innerHTML = `<div class="newsGrid">${'<div class="skel skelNews"></div>'.repeat(Math.min(6, Math.max(2, games.length * 2)))}</div>`;
+  const all = (await Promise.all(games.map(g => newsFor(g).catch(() => [])))).flat().sort((a, b) => b.at - a.at);
+  if (!box.isConnected) return;
+  drawNews(box, all, one);
+}
+function drawNews(box, all, one){
+  if (!all.length) { box.innerHTML = `<div class="empty">No news found right now. AZZARO looks again in an hour.</div>`; return; }
+  const draw = () => {
+    const f = one ? 'all' : NEWS_F.game, list = all.filter(n => f === 'all' || n.gid === f), patches = list.filter(n => n.kind === 'patch'), news = list.filter(n => n.kind !== 'patch');
+    const gamesWith = [...new Set(all.map(n => n.gid))].map(id => S.games.find(g => g.id === id)).filter(Boolean);
+    const latestPer = []; if (!one) { const got = new Set(); for (const n of patches) if (!got.has(n.gid)) { got.add(n.gid); latestPer.push(n); } }
+    box.innerHTML = `${one ? '' : `<div class="nwChips" role="group" aria-label="Show news for">${[['all', 'All games'], ...gamesWith.map(g => [g.id, g.name])].map(([id, n]) => `<button data-nwf="${esc(id)}" class="${f === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`}
+      ${patches.length ? `<div class="nwHead"><h4>${ic('settings')} Patch notes and updates</h4><span>What changed in the game</span></div><div class="nwList">${(one ? patches.slice(0, 4) : (f === 'all' ? latestPer : patches.slice(0, 4))).map((n, i, a) => newsItem(n, !one && i === 0 && a.length >= 3)).join('')}</div>` : ''}
+      ${news.length ? `<div class="nwHead"><h4>${ic('news')} News</h4><span>Stories from around the web</span></div><div class="nwGrid">${news.slice(0, one ? 4 : 8).map(n => newsItem(n)).join('')}</div>` : ''}
+      ${!patches.length && !news.length ? '<div class="empty">Nothing for this game right now.</div>' : ''}`;
+    box.querySelectorAll('[data-nwf]').forEach(b => b.onclick = () => { NEWS_F.game = b.dataset.nwf; draw(); });
+    box.querySelectorAll('[data-nwart]').forEach(el => { const g = S.games.find(x => x.id === el.dataset.nwart); if (!g || typeof artFor !== 'function') return; artFor(g).then(a => { const u = a && !a.none && (a.hero || a.cover); if (u && el.isConnected) { el.style.backgroundImage = `url("${String(u).replace(/"/g, '')}")`; el.classList.add('has'); } }).catch(() => {}); });
+  };
+  draw();
 }
 
 // read-only peek for automated checks
-window.__azz = {get S(){ return S; }, get plan(){ return MT_PLAN; }, set plan(p){ MT_PLAN = p; }, get out(){ return MT_OUT; }, get rendering(){ return !!RENDER; }, moments:() => [...momentCache.entries()], mtState, planEdit, go, rerender, clipPlayer};
+window.__azz = {get S(){ return S; }, get plan(){ return MT_PLAN; }, set plan(p){ MT_PLAN = p; }, get out(){ return MT_OUT; }, get rendering(){ return !!RENDER; }, moments:() => [...momentCache.entries()], mtState, planEdit, go, rerender, clipPlayer, drawNews, UPD, updLock, updBanner};
 /* =============== boot =============== */
 async function start(data){
   S = data && Array.isArray(data.games) ? normalize(data) : await load();
@@ -2794,14 +3080,12 @@ async function start(data){
   if (D) {
     D.onOpenStreamer?.(id => go('streamer', {id}));
     D.onClipAdded?.(f => { if (!set().autoClips) return; if (addClipFile(f)) { save(); toast(`New clip from Medal: ${String(f.name).replace(/\.[^.]+$/, '')}`); if (S.view === 'clips') rerender(); } });
-    let perfWas = false; const perfSync = () => { const on = playing.size > 0 && !RENDER; if (on !== perfWas) { perfWas = on; D.perfMode?.(on); } };
+    const perfSync = () => perfNow();
     D.onPlayTick?.(({ids, sec}) => { let ch = false; const was = [...playing].join(); const day = dayKey(); for (const g of S.games) { if (ids.includes(g.id)) { g.playtime = (g.playtime || 0) + sec; g.lastPlayed = Date.now(); (S.playLog[day] ||= {})[g.id] = (S.playLog[day][g.id] || 0) + sec; if (!playing.has(g.id)) { g.sessions = (g.sessions || 0) + 1; playing.add(g.id); playSince[g.id] = Date.now() - sec * 1000; } ch = true; } else if (playing.delete(g.id)) ch = true; } if (ch) { save(); updatePlayLabels(); } if (S.view === 'squad' && $('np')) { const n = $('np'); n.outerHTML = nowPlayingHTML(); bindNowPlaying(); } if ([...playing].join() !== was) { discordSet.since = Date.now(); discordSet(S.games.find(g => playing.has(g.id)) || null); presenceTick(); } if (!was && playing.size) gameModeOn(S.games.find(g => playing.has(g.id)), false); else if (was && !playing.size) gameModeOff(); perfSync(); });
     D.onHotkey?.(() => { const a = set().hotkeyAction || 'show'; if (a.startsWith('game:')) { const g = S.games.find(x => x.id === a.slice(5)); if (g) { if (needsSetup(g)) { D.showWindow(); toast(`${g.name} needs setup first.`); } else D.launch({launcher:g.launcher, appId:g.appId, args:g.args, lunarPath:set().lunarPath, riotPath:set().riotPath}).then(r => { if (r.ok) { g.lastPlayed = Date.now(); save(); } else { D.showWindow(); toast(`Couldn't start ${g.name}: ${r.error}`); } }); return; } } D.showWindow(); });
     applyHotkey(); discordSet(null);
     if (S.pickedGroups && !S.setupDone) setTimeout(setupWizard, set().splash && motion() ? 1300 : 300);
-    D.onUpdateReady?.(({version}) => { const f = $('sideFoot'); if (f) { f.innerHTML = `<button class="btn-p" id="upGo" style="width:100%">${ic('down')} Update ready, restart</button>`; $('upGo').onclick = () => D.installUpdate(); }
-      if (!GAME.on) toast(`AZZARO ${version} is ready. Restart to update.`, ['Restart', () => D.installUpdate()]); });
-    const upTick = () => { if (!GAME.on && !playing.size) D.checkUpdates?.(); setTimeout(upTick, 6 * 36e5); }; setTimeout(upTick, 8000);
+    startUpdates();
     if (ACC.signedIn) { presenceTick(); loadCloudFriends().then(() => { if (S.view === 'squad') rerender(); setTimeout(() => pollInbox(false), 8000); }); }
     D.setTray?.(set().closeToTray);
     trackGames(); medalCheck();

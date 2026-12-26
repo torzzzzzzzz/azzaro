@@ -81,19 +81,31 @@ app.whenReady().then(() => {
 function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 /* ---------- updates: the installed app updates itself from GitHub Releases ---------- */
 let updater = null; try { updater = require('electron-updater').autoUpdater; } catch {}
-let updateReady = null, updateBound = false;
+// 4.4: no silent updates. AZZARO says an update is out, and only downloads it when you press Update now.
+let updateInfo = null, updateReady = null, updateBound = false, updating = false;
+const upSend = (ch, d) => { try { win && !win.isDestroyed() && win.webContents.send(ch, d); } catch {} };
 function checkUpdates() {
   // The one-file portable copy can't update itself; only the installed app does.
   if (!updater || !app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) return false;
   if (!updateBound) {
-    updateBound = true; updater.autoDownload = true; updater.autoInstallOnAppQuit = true; updater.logger = null;
-    updater.on('update-downloaded', info => { updateReady = String(info && info.version || ''); if (win) win.webContents.send('update-ready', { version: updateReady }); });
-    updater.on('error', () => {});
+    updateBound = true; updater.autoDownload = false; updater.autoInstallOnAppQuit = false; updater.logger = null;
+    updater.on('update-available', info => { updateInfo = { version: String(info && info.version || '') }; upSend('update-available', updateInfo); });
+    updater.on('update-not-available', () => upSend('update-none', {}));
+    updater.on('download-progress', p => upSend('update-progress', { percent: +p.percent || 0, transferred: +p.transferred || 0, total: +p.total || 0, bps: +p.bytesPerSecond || 0 }));
+    updater.on('update-downloaded', info => { updateReady = String(info && info.version || ''); updating = false; upSend('update-ready', { version: updateReady });
+      setTimeout(() => { quitting = true; fbQuitDone = true; try { updater.quitAndInstall(true, true); } catch (e) { upSend('update-error', { message: String(e && e.message || e).slice(0, 200) }); } }, 1800); });
+    updater.on('error', e => { const was = updating; updating = false; if (was) upSend('update-error', { message: String(e && e.message || e).slice(0, 200) }); });
   }
   updater.checkForUpdates().catch(() => {}); return true;
 }
-ipcMain.handle('update:check', () => { if (updateReady) { win && win.webContents.send('update-ready', { version: updateReady }); return true; } return checkUpdates(); });
+ipcMain.handle('update:check', () => { if (updateReady) { upSend('update-ready', { version: updateReady }); return true; } if (updateInfo && !updating) upSend('update-available', updateInfo); return checkUpdates(); });
+ipcMain.handle('update:download', () => { if (!updater || !updateInfo) return false; if (updating) return true; updating = true; updater.downloadUpdate().catch(e => { updating = false; upSend('update-error', { message: String(e && e.message || e).slice(0, 200) }); }); return true; });
 ipcMain.handle('update:install', () => { if (!updater || !updateReady) return false; quitting = true; fbQuitDone = true; setImmediate(() => updater.quitAndInstall(true, true)); return true; });
+
+/* ---------- 4.4: a small error log, so a montage that fails can be looked into ---------- */
+const ERRLOG = () => path.join(app.getPath('userData'), 'azzaro-errors.log');
+ipcMain.handle('logError', (_e, t) => { try { const f = ERRLOG(); try { if (fs.statSync(f).size > 1e6) fs.renameSync(f, f + '.old'); } catch {} fs.appendFileSync(f, `[${new Date().toISOString()}] v${app.getVersion()} ${String(t || '').slice(0, 4000)}\n`); } catch {} return true; });
+ipcMain.handle('openErrorLog', () => { try { const f = ERRLOG(); if (!fs.existsSync(f)) fs.writeFileSync(f, 'No errors so far.\n'); shell.openPath(f); return true; } catch { return false; } });
 
 /* ---------- game mode: get out of the way while you play ---------- */
 ipcMain.handle('gameMode', (_e, { on, action }) => {
@@ -362,7 +374,7 @@ ipcMain.handle('scan', async (_e, opts) => {
 });
 
 /* ---------- web data for streamer pages ---------- */
-const ALLOWED = new Set(['decapi.me', 'www.youtube.com', 'www.twitch.tv', 'api.steampowered.com', 'store.steampowered.com', 'news.google.com']);
+const ALLOWED = new Set(['decapi.me', 'www.youtube.com', 'www.twitch.tv', 'api.steampowered.com', 'store.steampowered.com', 'news.google.com', 'itunes.apple.com']);
 ipcMain.handle('fetchText', async (_e, url) => {
   const u = new URL(url); if (u.protocol !== 'https:' || !ALLOWED.has(u.hostname)) throw new Error('blocked');
   const r = await net.fetch(u.toString(), { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' } });
@@ -594,15 +606,17 @@ app.on('before-quit', e => { if (fbQuitDone || !fbRead()) return; e.preventDefau
 
 /* ---------- 4.3: FPS while you play ----------
    While a game runs, every AZZARO process drops to below-normal priority so Windows gives the game the CPU first. */
-let perfOn = false;
-function setPerf(on) {
-  perfOn = !!on;
-  const pr = on ? os.constants.priority.PRIORITY_BELOW_NORMAL : os.constants.priority.PRIORITY_NORMAL;
+let perfOn = false, perfLevel = 'normal', renderOn = false;
+// low: below normal while AZZARO isn't focused, so your game gets the PC first. high: above normal while you're using AZZARO, so it doesn't lag with a launcher open.
+function setPerf(level) {
+  if (level === true) level = 'low'; if (level === false) level = 'normal'; if (!['low', 'normal', 'high'].includes(level)) level = 'normal';
+  perfOn = level === 'low'; if (level === perfLevel) return; perfLevel = level;
+  const P = os.constants.priority, pr = level === 'low' ? P.PRIORITY_BELOW_NORMAL : level === 'high' ? P.PRIORITY_ABOVE_NORMAL : P.PRIORITY_NORMAL;
   try { for (const m of app.getAppMetrics()) { try { os.setPriority(m.pid, pr); } catch {} } } catch {}
-  try { win && win.webContents.setBackgroundThrottling(true); } catch {}
+  try { win && win.webContents.setBackgroundThrottling(!renderOn); } catch {}
 }
 ipcMain.handle('perfMode', (_e, on) => { setPerf(on); return true; });
-ipcMain.handle('renderMode', (_e, on) => { try { win && win.webContents.setBackgroundThrottling(!on); } catch {} if (on && perfOn) setPerf(false); return true; });
+ipcMain.handle('renderMode', (_e, on) => { renderOn = !!on; try { win && win.webContents.setBackgroundThrottling(!on); } catch {} return true; });
 
 /* ---------- 4.3: songs, saving clips and montages ---------- */
 const AUDIO = /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|weba)$/i;
