@@ -1,0 +1,103 @@
+# Builds the AZZARO Windows installer on GitHub and publishes it as the Latest release,
+# so installed copies of AZZARO see the update. Runs when a version tag like v4.5.0 is pushed.
+# "Run workflow" by hand builds a test copy you can download from the run, and publishes nothing.
+name: Release AZZARO
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a release (leave off for a test build)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read the version
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::package.json says $V, but the tag is $GITHUB_REF_NAME. Make them match."; exit 1
+          fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "Building AZZARO $V"
+
+      - name: Install
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund resedit@2.0.3 pe-library@1.0.1
+
+      - name: Build the app
+        shell: bash
+        run: npx electron-builder --win --x64 --dir --publish never
+
+      - name: Point updates at this repo and stamp the exe
+        shell: bash
+        run: |
+          printf 'owner: torzzzzzzzz\nrepo: azzaro\nprovider: github\nreleaseType: release\nupdaterCacheDirName: azzaro-updater\n' > dist/win-unpacked/resources/app-update.yml
+          node tools/stamp.mjs dist/win-unpacked/AZZARO.exe build/icon.ico "$VERSION"
+
+      - name: Make the one-click installer
+        shell: pwsh
+        working-directory: installer
+        run: |
+          $mk = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (!(Test-Path $mk)) { choco install nsis -y --no-progress; $mk = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe' }
+          & $mk /V2 "/DVERSION=$env:VERSION" azzaro.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Write latest.yml
+        shell: bash
+        run: |
+          node -e "
+            const fs = require('fs'), c = require('crypto');
+            const f = 'dist/AZZARO-Setup.exe', b = fs.readFileSync(f), sha = c.createHash('sha512').update(b).digest('base64');
+            const y = ['version: ' + process.env.VERSION, 'files:', '  - url: AZZARO-Setup.exe', '    sha512: ' + sha, '    size: ' + b.length,
+              'path: AZZARO-Setup.exe', 'sha512: ' + sha, \"releaseDate: '\" + new Date().toISOString() + \"'\", ''].join('\n');
+            fs.writeFileSync('dist/latest.yml', y); console.log(y);"
+
+      - name: Keep the files with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: AZZARO-${{ env.VERSION }}
+          path: |
+            dist/AZZARO-Setup.exe
+            dist/latest.yml
+          retention-days: 14
+
+      - name: Publish the release
+        if: github.ref_type == 'tag' || inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION"
+          # A release made by hand for this tag is left alone if it already has the installer.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx 'AZZARO-Setup.exe'; then
+              echo "Release $TAG already has AZZARO-Setup.exe, so nothing was changed."; exit 0
+            fi
+            gh release upload "$TAG" dist/AZZARO-Setup.exe dist/latest.yml
+          else
+            gh release create "$TAG" dist/AZZARO-Setup.exe dist/latest.yml --title "AZZARO $VERSION" --notes "AZZARO $VERSION. Download AZZARO-Setup.exe and double-click it. Installed copies update by themselves." --latest
+          fi
