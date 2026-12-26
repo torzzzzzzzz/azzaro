@@ -47,7 +47,7 @@ Game art is shown from Steam, Twitch and IGDB and belongs to its owners. It's lo
 GitHub builds and publishes every release by itself (see `.github/workflows/release.yml`).
 
 1. Set the new version in `package.json`, for example `4.5.0`, and commit it.
-2. Push a tag with the same number: `git tag v4.5.0 && git push origin v4.5.0`.
+2. Push a tag with the same number (`git tag v4.5.0 && git push origin v4.5.0`), or open Actions, pick "Release AZZARO", press Run workflow and turn Publish on.
 3. GitHub Actions builds the one-click installer on Windows, writes `latest.yml`, and publishes release v4.5.0 as Latest. Installed copies of AZZARO then show "AZZARO needs to update".
 
 To try a build without publishing, open Actions, pick "Release AZZARO", press Run workflow and leave Publish off. The installer is saved with the run for 14 days.
