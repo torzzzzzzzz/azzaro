@@ -190,6 +190,7 @@ function medalConfigured() {
 const EV_WORD = /kill|elim|goal|save|demol|ace\b|\b[2-5]k\b|victory|multi|double|triple|quadra|penta|headshot|knife|clutch|assist|shot/i;
 const EV_BAD = /death|died|got.?elim|own.?goal|slain_by|killed_by|eliminated_by|knocked_by/i;
 const TIME_KEY = /^(t|at|time|times?tamp|ts|offset|offsetms|offset_ms|start|starttime|start_time|startms|seconds|secs|position|pos|ms|time_ms|timems|clipoffset|clip_offset|eventtime|event_time|videotime|video_time)$/i;
+const MARK_CTX = /bookmark|event|marker|trigger|highlight|moment|timeline|kill|annotation|tag/i;
 const TYPE_KEY = /^(type|name|event|eventtype|event_type|eventname|event_name|kind|trigger|triggertype|trigger_type|label|title|tag|id)$/i;
 function medalFiles() {
   const roots = [process.env.APPDATA && path.join(process.env.APPDATA, 'Medal'), process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Medal')].filter(Boolean), out = [];
@@ -202,14 +203,15 @@ function medalFiles() {
 function kindOf(p) { try { const fd = fs.openSync(p, 'r'), b = Buffer.alloc(16); fs.readSync(fd, b, 0, 16, 0); fs.closeSync(fd); const h = b.toString('latin1');
   if (h.startsWith('SQLite format 3')) return 'sqlite'; if (/^\s*[\[{]/.test(h)) return 'json'; if (/\.ldb$|\.log$/i.test(p) && /MANIFEST|CURRENT/.test(path.basename(p)) === false) return 'leveldb-or-log'; return 'other'; } catch { return 'unreadable'; } }
 // walks any parsed JSON value and pulls out event-looking objects: a time and a kill-ish name
-function eventsIn(v, out, depth = 0) {
-  if (!v || depth > 8 || out.length > 200) return out;
-  if (Array.isArray(v)) { for (const x of v) eventsIn(x, out, depth + 1); return out; }
+function eventsIn(v, out, depth = 0, ctx = false) {
+  if (v == null || depth > 9 || out.length > 300) return out;
+  if (Array.isArray(v)) { for (const x of v) { if (ctx && typeof x === 'number' && isFinite(x)) out.push({ key: 'value', value: x, name: 'mark' }); else eventsIn(x, out, depth + 1, ctx); } return out; }
   if (typeof v !== 'object') return out;
-  const keys = Object.keys(v); let tk = null, tv = null, name = '';
-  for (const k of keys) { const x = v[k]; if (tk === null && TIME_KEY.test(k) && typeof x === 'number' && isFinite(x)) { tk = k; tv = x; } if (!name && TYPE_KEY.test(k) && typeof x === 'string' && x.length < 80) name = x; }
-  if (tk !== null && name && EV_WORD.test(name + ' ' + keys.join(' ')) && !EV_BAD.test(name)) out.push({ key: tk, value: tv, name: name.slice(0, 40) });
-  for (const k of keys) if (typeof v[k] === 'object') eventsIn(v[k], out, depth + 1);
+  const keys = Object.keys(v); let tk = null, tv = null, name = '', numType = null;
+  for (const k of keys) { const x = v[k]; if (tk === null && TIME_KEY.test(k) && typeof x === 'number' && isFinite(x)) { tk = k; tv = x; } if (TYPE_KEY.test(k)) { if (!name && typeof x === 'string' && x.length < 80) name = x; else if (typeof x === 'number') numType = x; } }
+  // a named kill-type event, or any timed entry inside a list of bookmarks, markers or events (Medal may store the kind as a number)
+  if (tk !== null && !EV_BAD.test(name) && (name && EV_WORD.test(name + ' ' + keys.join(' ')) || ctx)) out.push({ key: tk, value: tv, name: (name || (numType != null ? 'mark ' + numType : 'mark')).slice(0, 40) });
+  for (const k of keys) if (v[k] && typeof v[k] === 'object') eventsIn(v[k], out, depth + 1, MARK_CTX.test(k));
   return out;
 }
 const tryJSON = t => { if (typeof t !== 'string' || t.length < 2 || t.length > 2e6 || !/^\s*[\[{]/.test(t)) return null; try { return JSON.parse(t); } catch { return null; } };
@@ -242,7 +244,8 @@ function medalScan(names) {
             if (clip) { for (const c of cols) if (/(^|_)(id|uuid|contentid|clipid|content_id|clip_id|localid|local_id)$/i.test(c) && row[c] != null) idToClip.set(String(row[c]), clip); if (evs.length) add(clip, evs); }
             else { // a row that is itself one event, pointing at a clip by id
               let tk = null, tv = null, nm = ''; for (const c of cols) { const x = row[c]; if (tk === null && TIME_KEY.test(c) && typeof x === 'number') { tk = c; tv = x; } if (!nm && TYPE_KEY.test(c) && typeof x === 'string' && x.length < 80) nm = x; }
-              if (tk && nm && EV_WORD.test(nm) && !EV_BAD.test(nm)) evRows.push({ ids: cols.filter(c => /id$/i.test(c)).map(c => String(row[c])), ev: { key: tk, value: tv, name: nm.slice(0, 40) } });
+              const markTable = MARK_CTX.test(t);
+              if (tk && !EV_BAD.test(nm) && (nm && EV_WORD.test(nm) || markTable)) evRows.push({ ids: cols.filter(c => /id$/i.test(c)).map(c => String(row[c])), ev: { key: tk, value: tv, name: (nm || 'mark').slice(0, 40) } });
               else if (evs.length) for (const c of cols) if (/id$/i.test(c) && row[c] != null) evRows.push({ ids: [String(row[c])], evs });
             }
           }
