@@ -189,7 +189,7 @@ function medalConfigured() {
    objects that name one of your clip files and carry event times. Nothing is changed and nothing leaves the PC. */
 const EV_WORD = /kill|elim|goal|save|demol|ace\b|\b[2-5]k\b|victory|multi|double|triple|quadra|penta|headshot|knife|clutch|assist|shot/i;
 const EV_BAD = /death|died|got.?elim|own.?goal|slain_by|killed_by|eliminated_by|knocked_by/i;
-const TIME_KEY = /^(t|at|time|times?tamp|ts|offset|offsetms|offset_ms|start|starttime|start_time|startms|seconds|secs|position|pos|ms|time_ms|timems|clipoffset|clip_offset|eventtime|event_time|videotime|video_time)$/i;
+const TIME_KEY = /^(t|at|ms|ts|pos|position|seconds?|secs?)$|time|offset|stamp|second|millis|_ms$|Ms$|^start/i;
 const MARK_CTX = /bookmark|event|marker|trigger|highlight|moment|timeline|kill|annotation|tag/i;
 const TYPE_KEY = /^(type|name|event|eventtype|event_type|eventname|event_name|kind|trigger|triggertype|trigger_type|label|title|tag|id)$/i;
 function medalFiles() {
@@ -203,25 +203,47 @@ function medalFiles() {
 function kindOf(p) { try { const fd = fs.openSync(p, 'r'), b = Buffer.alloc(16); fs.readSync(fd, b, 0, 16, 0); fs.closeSync(fd); const h = b.toString('latin1');
   if (h.startsWith('SQLite format 3')) return 'sqlite'; if (/^\s*[\[{]/.test(h)) return 'json'; if (/\.ldb$|\.log$/i.test(p) && /MANIFEST|CURRENT/.test(path.basename(p)) === false) return 'leveldb-or-log'; return 'other'; } catch { return 'unreadable'; } }
 // walks any parsed JSON value and pulls out event-looking objects: a time and a kill-ish name
+let EVID = new Map();
+const winTime = x => typeof x === 'number' && x > 1.2e16 && x < 1.5e16 ? x / 1000 - 11644473600000 : x; // Chromium-style microseconds since 1601 -> ms since 1970
 function eventsIn(v, out, depth = 0, ctx = false) {
   if (v == null || depth > 9 || out.length > 300) return out;
   if (Array.isArray(v)) { for (const x of v) { if (ctx && typeof x === 'number' && isFinite(x)) out.push({ key: 'value', value: x, name: 'mark' }); else eventsIn(x, out, depth + 1, ctx); } return out; }
   if (typeof v !== 'object') return out;
   const keys = Object.keys(v); let tk = null, tv = null, name = '', numType = null;
-  for (const k of keys) { const x = v[k]; if (tk === null && TIME_KEY.test(k) && typeof x === 'number' && isFinite(x)) { tk = k; tv = x; } if (TYPE_KEY.test(k)) { if (!name && typeof x === 'string' && x.length < 80) name = x; else if (typeof x === 'number') numType = x; } }
+  for (const k of keys) { const x = v[k]; if (tk === null && TIME_KEY.test(k) && typeof x === 'number' && isFinite(x)) { tk = k; tv = winTime(x); } else if (tk === null && TIME_KEY.test(k) && typeof x === 'string' && /^\d{4}-\d\d-\d\dT/.test(x) && isFinite(Date.parse(x))) { tk = k + '_date'; tv = Date.parse(x); } if (TYPE_KEY.test(k)) { if (!name && typeof x === 'string' && x.length < 80) name = x; else if (typeof x === 'number') numType = x; } }
   // a named kill-type event, or any timed entry inside a list of bookmarks, markers or events (Medal may store the kind as a number)
+  if (!name) for (const k of keys) { const x = v[k]; if (typeof x === 'string' && EVID.has(x)) { name = EVID.get(x); break; } }
+  else if (EVID.has(name)) name = EVID.get(name);
   if (tk !== null && !EV_BAD.test(name) && (name && EV_WORD.test(name + ' ' + keys.join(' ')) || ctx)) out.push({ key: tk, value: tv, name: (name || (numType != null ? 'mark ' + numType : 'mark')).slice(0, 40) });
   for (const k of keys) if (v[k] && typeof v[k] === 'object') eventsIn(v[k], out, depth + 1, MARK_CTX.test(k));
   return out;
 }
-const tryJSON = t => { if (typeof t !== 'string' || t.length < 2 || t.length > 2e6 || !/^\s*[\[{]/.test(t)) return null; try { return JSON.parse(t); } catch { return null; } };
+const tryJSON = t => { if (t instanceof Uint8Array) { if (t.length > 4e6) return null; t = Buffer.from(t).toString('utf8'); } if (typeof t !== 'string' || t.length < 2 || t.length > 4e6 || !/^\s*[\[{]/.test(t)) return null; try { return deepJSON(JSON.parse(t), 0); } catch { return null; } };
+// JSON inside JSON: some apps save a list as a string within a field
+function deepJSON(v, d) { if (d > 6 || v == null) return v; if (typeof v === 'string' && v.length > 1 && v.length < 2e6 && /^\s*[\[{]/.test(v)) { try { return deepJSON(JSON.parse(v), d + 1); } catch { return v; } } if (Array.isArray(v)) return v.map(x => deepJSON(x, d + 1)); if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = deepJSON(v[k], d + 1); return o; } return v; }
+// the shape of a value with personal text hidden: keys, types, numbers, and Medal's own event names
+function shapeOf(v, evid, d = 0) {
+  if (d > 6) return '…'; if (v == null) return null; if (typeof v === 'number' || typeof v === 'boolean') return v;
+  if (typeof v === 'string') return evid && evid.has(v) ? `event:${evid.get(v)}` : /^[A-Z_]{3,30}$|^[a-z]+(?:[A-Z][a-z]+)*$/.test(v) && v.length <= 24 && !/\d/.test(v) ? `word:${v}` : `text(${v.length})`;
+  if (Array.isArray(v)) return v.length ? [`${v.length} items, first:`, shapeOf(v[0], evid, d + 1)] : [];
+  const o = {}; for (const k of Object.keys(v).slice(0, 40)) o[k] = shapeOf(v[k], evid, d + 1); return o;
+}
 function medalScan(names) {
   const want = new Map(); for (const n of names || []) { const b = String(n).toLowerCase(); if (b.length > 4) want.set(b, n); }
   const report = { found: false, files: [], sqlite: [], json: [], notes: [] }, events = {};
   const add = (clipBase, evs) => { const k = want.get(clipBase); if (!k || !evs.length) return; (events[k] ||= []).push(...evs.slice(0, 40)); };
+  // times saved as dates (seconds or ms since 1970) need the clip's own start; keep every date-like value next to the clip
+  const epochs = {}, isEpoch = x => typeof x === 'number' && ((x > 1.4e9 && x < 2.3e9) || (x > 1.4e12 && x < 2.3e12));
+  const addEpochs = (clipBase, vals) => { const k = want.get(clipBase); if (!k) return; const e = (epochs[k] ||= []); for (const [name, x0] of vals) { const x = winTime(x0); if (isEpoch(x) && e.length < 30) e.push({ name: String(name).slice(0, 30), value: x }); } };
   const nameIn = t => { if (typeof t !== 'string' || t.length < 5 || !/\.(mp4|mkv|mov|webm|m4v)/i.test(t)) return null; for (const m of t.matchAll(/([^\\/"'<>|:*?\r\n]+\.(?:mp4|mkv|mov|webm|m4v))/gi)) { const b = m[1].trim().toLowerCase(); if (want.has(b)) return b; } return null; };
   let files = []; try { files = medalFiles(); } catch {}
   report.found = files.length > 0;
+  EVID = new Map(); report.eventTypes = [];
+  for (const f of files.filter(x => /recorder[^\\/]*[\\/]events\.json$/i.test(x.p))) { try { const j = JSON.parse(fs.readFileSync(f.p, 'utf8'));
+    for (const [id, val] of Object.entries(j || {})) { let nm = ''; if (typeof val === 'string') nm = val; else if (val && typeof val === 'object') { for (const k of ['name', 'title', 'label', 'displayName', 'eventName', 'type', 'key', 'event']) if (typeof val[k] === 'string') { nm = val[k]; break; } }
+      if (nm) EVID.set(id, nm.slice(0, 40)); }
+    const first = Object.entries(j || {})[0]; report.eventTypes.push({ file: f.rel, count: Object.keys(j || {}).length, names: [...EVID.values()].slice(0, 40), sample: first ? shapeOf(first[1], null) : null }); } catch (e) { report.notes.push(`${f.rel}: ${String(e.message).slice(0, 80)}`); } }
+  report.samples = [];
   let DatabaseSync = null; try { ({ DatabaseSync } = require('node:sqlite')); } catch { report.notes.push('This AZZARO can\'t open SQLite files.'); }
   for (const f of files.slice(0, 400)) {
     const kind = kindOf(f.p); report.files.push({ file: f.rel, size: f.size, kind });
@@ -237,11 +259,15 @@ function medalScan(names) {
           let rows = 0; try { rows = db.prepare(`select count(*) n from "${t.replace(/"/g, '""')}"`).get().n; } catch {}
           info.tables.push({ name: t, columns: cols.slice(0, 40), rows });
           if (!rows || rows > 300000) continue;
-          const it = db.prepare(`select * from "${t.replace(/"/g, '""')}" limit 60000`).iterate();
+          const st = db.prepare(`select * from "${t.replace(/"/g, '""')}" limit 60000`); try { st.setReadBigInts(true); } catch {}
+          const it = (function* () { for (const r of st.iterate()) { for (const k in r) if (typeof r[k] === 'bigint') r[k] = Number(r[k]); yield r; } })();
           for (const row of it) {
             let clip = null; for (const c of cols) { clip = nameIn(row[c]); if (clip) break; }
+            if (/^medal-(?!guest)/i.test(path.basename(f.p)) && row.metadata != null) { const nClip = report.samples.filter(x => x.clip).length, nOther = report.samples.length - nClip;
+              if ((clip && nClip < 2) || (!clip && nOther < 1)) { const mj = tryJSON(row.metadata); report.samples.push({ table: t, clip: !!clip, metadataType: row.metadata instanceof Uint8Array ? 'binary' : typeof row.metadata, shape: mj ? shapeOf(mj, EVID) : (row.metadata instanceof Uint8Array ? `binary(${row.metadata.length}) starts ${Buffer.from(row.metadata.slice(0, 6)).toString('hex')}` : `text(${String(row.metadata).length})`) }); } }
             const evs = []; for (const c of cols) { const j = tryJSON(row[c]); if (j) eventsIn(j, evs); }
-            if (clip) { for (const c of cols) if (/(^|_)(id|uuid|contentid|clipid|content_id|clip_id|localid|local_id)$/i.test(c) && row[c] != null) idToClip.set(String(row[c]), clip); if (evs.length) add(clip, evs); }
+            if (clip) { addEpochs(clip, cols.map(c => [c, typeof row[c] === 'string' && /^\d{10,13}$/.test(row[c]) ? +row[c] : row[c]])); for (const c of cols) { const j = tryJSON(row[c]); if (j && typeof j === 'object' && !Array.isArray(j)) addEpochs(clip, Object.entries(j)); }
+              for (const c of cols) if (/(^|_)(id|uuid|contentid|clipid|content_id|clip_id|localid|local_id)$/i.test(c) && row[c] != null) idToClip.set(String(row[c]), clip); if (evs.length) add(clip, evs); }
             else { // a row that is itself one event, pointing at a clip by id
               let tk = null, tv = null, nm = ''; for (const c of cols) { const x = row[c]; if (tk === null && TIME_KEY.test(c) && typeof x === 'number') { tk = c; tv = x; } if (!nm && TYPE_KEY.test(c) && typeof x === 'string' && x.length < 80) nm = x; }
               const markTable = MARK_CTX.test(t);
@@ -257,14 +283,14 @@ function medalScan(names) {
     } else if (kind === 'json' && f.size < 60e6) {
       try { const j = JSON.parse(fs.readFileSync(f.p, 'utf8')); report.json.push({ file: f.rel, keys: j && typeof j === 'object' ? Object.keys(j).slice(0, 30) : [] });
         const walk = (v, d) => { if (!v || typeof v !== 'object' || d > 7) return; const vals = Array.isArray(v) ? v : Object.values(v);
-          if (!Array.isArray(v)) { let clip = null; for (const x of vals) { if (typeof x === 'string') { clip = nameIn(x); if (clip) break; } } if (clip) { const evs = eventsIn(v, []); if (evs.length) { add(clip, evs); return; } } }
+          if (!Array.isArray(v)) { let clip = null; for (const x of vals) { if (typeof x === 'string') { clip = nameIn(x); if (clip) break; } } if (clip) { addEpochs(clip, Object.entries(v)); const evs = eventsIn(v, []); if (evs.length) { add(clip, evs); return; } } }
           for (const x of vals) if (x && typeof x === 'object') walk(x, d + 1); };
         walk(j, 0);
       } catch (e) { report.notes.push(`${f.rel}: not plain JSON`); }
     }
   }
   report.clipsWithEvents = Object.keys(events).length;
-  return { report, events };
+  return { report, events, epochs };
 }
 let medalCache = null;
 ipcMain.handle('medal:events', (_e, names, fresh) => {

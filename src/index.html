@@ -624,6 +624,16 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 .nw small{color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}.nw small svg{width:12px;height:12px}
 .nwBig{grid-column:1/-1}.nwBig .nwArt.has{height:150px}.nwBig b{font-size:19px}
 #gNews .nwList,#gNews .nwGrid{grid-template-columns:minmax(0,1fr)}
+
+/* 4.4.3 kill picker */
+.mtThB{padding:0;border:0;background:none;border-radius:8px;overflow:hidden;min-height:0;cursor:pointer}.mtTL[data-spick]{cursor:pointer}
+.kpSeekW{position:relative}.kpWin{position:absolute;top:50%;height:8px;margin-top:-4px;border-radius:6px;background:color-mix(in srgb,var(--acc) 40%,transparent);pointer-events:none}
+.kpMark{position:absolute;top:-14px;width:12px;height:12px;margin-left:-6px;min-height:0;padding:0;border-radius:50%;border:2px solid #000;z-index:2;cursor:pointer}
+.kp-medal{background:#2ee6d6}.kp-sound{background:#ffb020}.kp-feed{background:#ff5d8f}.kp-you{background:#fff}
+.kpKill{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:#ff4655;border-radius:2px;pointer-events:none;z-index:1}
+.kpChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.kpChip{min-height:0;padding:6px 10px;border-radius:999px;font-size:13px;background:var(--panel2);border:1px solid var(--line);gap:6px}
+.kpChip i{width:9px;height:9px;border-radius:50%;display:inline-block}.kpChip.kp-medal i{background:#2ee6d6}.kpChip.kp-sound i{background:#ffb020}.kpChip.kp-feed i{background:#ff5d8f}.kpChip.kp-you i{background:#fff}
+.kpChip.kp-medal,.kpChip.kp-sound,.kpChip.kp-feed,.kpChip.kp-you{background:var(--panel2)}
 </style>
 </head>
 <body>
@@ -659,7 +669,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.4.2';
+const VERSION = '4.4.3';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2348,16 +2358,20 @@ async function clipMoments(c){
   momentCache.set(p, m); return withFixes(p, m);
 }
 // 4.4.2: kill events that Medal saved for a clip (Fortnite, Valorant, Rocket League goals), by file name
-let MEDAL_EV = null, MEDAL_REPORT = null, medalAt = 0;
+let MEDAL_EV = null, MEDAL_REPORT = null, MEDAL_EP = {}, medalAt = 0;
 const baseOf = p => String(p || '').split(/[\\/]/).pop();
 async function loadMedalEvents(fresh){
   if (!D || !D.medalEvents) return {}; if (MEDAL_EV && !fresh && Date.now() - medalAt < 6e5) return MEDAL_EV;
-  try { const r = await D.medalEvents([...new Set(S.clips.map(c => baseOf(clipPath(c))).filter(Boolean))], fresh); MEDAL_EV = r.events || {}; MEDAL_REPORT = r.report || null; medalAt = Date.now(); } catch (e) { MEDAL_EV = {}; }
+  try { const r = await D.medalEvents([...new Set(S.clips.map(c => baseOf(clipPath(c))).filter(Boolean))], fresh); MEDAL_EV = r.events || {}; MEDAL_EP = r.epochs || {}; MEDAL_REPORT = r.report || null; medalAt = Date.now(); } catch (e) { MEDAL_EV = {}; }
   return MEDAL_EV;
 }
 function medalKills(p, dur){
   const ev = MEDAL_EV && (MEDAL_EV[baseOf(p)] || Object.entries(MEDAL_EV).find(([k]) => k.toLowerCase() === baseOf(p).toLowerCase())?.[1]); if (!ev || !ev.length) return [];
-  const out = []; for (const e of ev) { let t = +e.value; if (!isFinite(t) || t > 1e9) continue; if (/ms/i.test(e.key) || (dur && t > dur + 2 && t / 1000 <= dur + 2)) t /= 1000; if (t >= 0 && (!dur || t <= dur + .5)) out.push({t:Math.min(t, (dur || t) - .05), name:e.name}); }
+  // marks saved as dates: find the clip start that puts the most marks inside the clip (the clip's saved dates, or the file time minus its length)
+  const toS = x => x > 1e11 ? x / 1000 : x, ep = ev.filter(e => +e.value > 1e9), base = baseOf(p);
+  let start = null; if (ep.length && dur) { const c = S.clips.find(x => baseOf(clipPath(x)) === base), cands = [...((MEDAL_EP[base] || Object.entries(MEDAL_EP).find(([k]) => k.toLowerCase() === base.toLowerCase())?.[1]) || []).map(x => toS(x.value)), ...(c && c.at ? [c.at / 1000 - dur, c.at / 1000 - dur - 2, c.at / 1000 - dur - 5] : [])];
+    let best = -1; for (const st of cands) { const n = ep.filter(e => { const t = toS(+e.value) - st; return t >= -.5 && t <= dur + .5; }).length; if (n > best) { best = n; start = st; } } if (best <= 0) start = null; }
+  const out = []; for (const e of ev) { let t = +e.value; if (!isFinite(t)) continue; if (t > 1e9) { if (start == null) continue; t = toS(t) - start; out.push({t:Math.max(0, Math.min(t, dur - .05)), name:e.name}); continue; } if (/ms/i.test(e.key) || (dur && t > dur + 2 && t / 1000 <= dur + 2)) t /= 1000; if (t >= 0 && (!dur || t <= dur + .5)) out.push({t:Math.min(t, (dur || t) - .05), name:e.name}); }
   return out.filter((x, i, a) => a.findIndex(y => Math.abs(y.t - x.t) < .4) === i).sort((a, b) => a.t - b.t);
 }
 function withMedal(p, m){ const k = medalKills(p, m.dur); if (!k.length) return m; const big = Math.max(1, ...m.peaks.map(x => x.s)) * 2;
@@ -2900,11 +2914,49 @@ function planHTML(){
   if (!MT_PLAN) return `<p class="hint">Press Find the best moments, or just press Preview or Render and AZZARO finds them for you.</p>`;
   const p = MT_PLAN;
   return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}.${p.short ? ` These clips only had ${p.segs.length} good moments, so it's shorter than ${p.want} seconds. Add more clips for a longer edit.` : ''}${p.quiet && p.quiet.length ? ` Left out ${p.quiet.length} clip${p.quiet.length === 1 ? '' : 's'} where nothing much happens: ${esc(p.quiet.slice(0, 4).join(', '))}${p.quiet.length > 4 ? '…' : ''}.` : ''}</p>
-   <p class="hint mtKillTip">The picture is the moment AZZARO thinks is the kill. If it's wrong, drag the red marker to the real kill (press Watch to check), and AZZARO keeps your fix.</p>
+   <p class="hint mtKillTip">The picture is the moment AZZARO picked as the kill. Press Open clip to look through the whole clip, with every kill mark on the timeline.</p>
    <ol class="mtSegs">${p.segs.map((s, i) => { const dur = s.dur || s.from + s.len, k = s.from + s.kill;
-     return `<li data-seg="${i}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.fixed ? ' · you set this' : s.medal ? ` · ${/^mark/.test(s.medal) ? 'marked by Medal' : `marked by Medal (${esc(s.medal)})`}` : s.guess ? ' · a guess, the clip had no sound to read' : ' · found by sound'}</small>
-       <span class="mtTL" data-tl="${i}" title="Drag to the real kill"><span class="mtWin" style="left:${(s.from / dur * 100).toFixed(2)}%;width:${(s.len / dur * 100).toFixed(2)}%"></span><i style="left:${(k / dur * 100).toFixed(2)}%"></i></span></div>
-     <div class="row"><button class="btn-g" data-swatch="${i}">${ic('play', 1)} Watch</button><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`; }).join('')}</ol>`;
+     return `<li data-seg="${i}"><button class="mtThB" data-spick="${i}" aria-label="Open ${esc(s.title)}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas></button><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.fixed ? ' · you set this' : s.medal ? ` · ${/^mark/.test(s.medal) ? 'marked by Medal' : `marked by Medal (${esc(s.medal)})`}` : s.guess ? ' · a guess, the clip had no sound to read' : ' · found by sound'}</small>
+       <span class="mtTL" data-spick="${i}" title="Open the clip"><span class="mtWin" style="left:${(s.from / dur * 100).toFixed(2)}%;width:${(s.len / dur * 100).toFixed(2)}%"></span><i style="left:${(k / dur * 100).toFixed(2)}%"></i></span></div>
+     <div class="row"><button class="btn-g" data-spick="${i}">${ic('film')} Open clip</button><button class="btn-g" data-swatch="${i}">${ic('play', 1)} Watch</button><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`; }).join('')}</ol>`;
+}
+// 4.4.3: a full clip player to check the kill, with every mark on the timeline
+function killPicker(i){
+  const p = MT_PLAN, s = p && p.segs[i]; if (!s || !D) return;
+  const m0 = momentCache.get(s.path), m = m0 ? withFixes(s.path, m0) : {peaks:[], shots:[]}, dur0 = s.dur || s.from + s.len;
+  const marks = []; (m.peaks || []).forEach(pk => marks.push({t:pk.t, kind:pk.fixed ? 'you' : pk.medal ? 'medal' : pk.feed ? 'feed' : 'sound', label:pk.fixed ? 'Your pick' : pk.medal ? 'Medal mark' : pk.feed ? 'Kill feed' : 'Loud action'}));
+  marks.sort((a, b) => a.t - b.t);
+  openBox(`<div class="cp kp" id="cp" tabindex="-1">
+   <div class="cpTop"><b>${esc(s.title)}</b><small>Part ${i + 1} of ${p.segs.length}</small><button class="btn-g btn-i" data-close aria-label="Close">${ic('x')}</button></div>
+   <div class="cpStage"><video id="cpV" src="${esc(D.mediaUrl(s.path))}" playsinline preload="auto"></video><button class="cpBig" id="cpBig" aria-label="Play">${ic('play', 1)}</button></div>
+   <div class="cpBar"><div class="cpSeekW kpSeekW"><div class="kpWin" id="kpWin"></div>${marks.map((x, k) => `<button class="kpMark kp-${x.kind}" data-km="${k}" style="left:${(x.t / dur0 * 100).toFixed(2)}%" title="${esc(x.label)} at ${fmtT(x.t)}" aria-label="${esc(x.label)} at ${fmtT(x.t)}"></button>`).join('')}<i class="kpKill" id="kpKill"></i><input type="range" id="cpSeek" min="0" max="1000" step="1" value="0" aria-label="Seek"></div>
+    <div class="cpRow">
+     <button class="cpB" id="kpB5" aria-label="Back 5 seconds"><span class="cpSk">-5</span></button><button class="cpB" id="kpB1" aria-label="Back 1 second"><span class="cpSk">-1</span></button>
+     <button class="cpB cpPlay" id="cpPlay" aria-label="Play">${ic('play', 1)}</button>
+     <button class="cpB" id="kpF1" aria-label="Forward 1 second"><span class="cpSk">+1</span></button><button class="cpB" id="kpF5" aria-label="Forward 5 seconds"><span class="cpSk">+5</span></button>
+     <span class="cpTime" id="cpTime">0:00 / 0:00</span><span style="flex:1"></span>
+     <select id="cpRate" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+     <button class="cpB wide" id="kpPart">${ic('play', 1)} Watch the part</button>
+     <button class="btn-p" id="kpUse">${ic('check')} This is the kill</button>
+    </div>
+    <div class="kpChips">${marks.length ? marks.map((x, k) => `<button class="kpChip kp-${x.kind}" data-km="${k}"><i></i>${esc(x.label)} ${fmtT(x.t)}</button>`).join('') : '<span class="hint">No marks found in this clip.</span>'}</div>
+    <p class="hint" id="kpInfo" style="margin:6px 0 0"></p></div></div>`, () => {
+    const v = $('cpV'), seek = $('cpSeek'); let partEnd = 0;
+    const dur = () => v.duration || dur0, setInfo = () => { $('kpInfo').textContent = `The kill is set at ${fmtT(s.from + s.kill)}. The edit uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}.`; $('kpKill').style.left = ((s.from + s.kill) / dur() * 100) + '%'; $('kpWin').style.left = (s.from / dur() * 100) + '%'; $('kpWin').style.width = (s.len / dur() * 100) + '%'; };
+    const paint = () => { const p = dur() ? v.currentTime / dur() : 0; seek.value = Math.round(p * 1000); seek.style.setProperty('--p', (p * 100) + '%'); $('cpTime').textContent = `${fmtT(v.currentTime)} / ${fmtT(dur())}`; $('cpPlay').innerHTML = v.paused ? ic('play', 1) : '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'; $('cpBig').hidden = !v.paused; if (partEnd && v.currentTime >= partEnd) { v.pause(); partEnd = 0; } };
+    ['timeupdate','play','pause','loadedmetadata','seeked'].forEach(e => v.addEventListener(e, paint)); v.addEventListener('loadedmetadata', setInfo);
+    const toggle = () => v.paused ? v.play().catch(() => {}) : v.pause(), jump = t => { v.currentTime = Math.max(0, Math.min(dur() - .05, t)); };
+    v.onclick = toggle; $('cpBig').onclick = toggle; $('cpPlay').onclick = toggle;
+    $('kpB5').onclick = () => jump(v.currentTime - 5); $('kpB1').onclick = () => jump(v.currentTime - 1); $('kpF1').onclick = () => jump(v.currentTime + 1); $('kpF5').onclick = () => jump(v.currentTime + 5);
+    seek.oninput = () => { partEnd = 0; jump(seek.value / 1000 * dur()); };
+    $('cpRate').onchange = e => v.playbackRate = +e.target.value;
+    document.querySelectorAll('#cp [data-km]').forEach(b => b.onclick = () => { const x = marks[+b.dataset.km]; partEnd = 0; jump(x.t - 2); v.play().catch(() => {}); });
+    $('kpPart').onclick = () => { jump(s.from); partEnd = s.from + s.len; v.play().catch(() => {}); };
+    $('kpUse').onclick = () => { const t = v.currentTime, lead = Math.min(s.kill, s.len - .3); s.from = Math.max(0, Math.min(Math.max(0, dur() - s.len), t - lead)); s.kill = t - s.from; s.fixed = true; s.medal = '';
+      KILL_FIX.set(s.path, [...(KILL_FIX.get(s.path) || []).filter(x => Math.abs(x - t) > 2), t]); MT_OUT = null; setInfo(); toast(`Kill set at ${fmtT(t)}.`); const lab = main.querySelector(`[data-lab="${i}"]`); if (lab) lab.textContent = `Kill at ${fmtT(t)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)} · you set this`; const cv = main.querySelector(`[data-th="${i}"]`); if (cv) grabFrame(s.path, t, cv); };
+    v.addEventListener('loadedmetadata', () => { jump(s.from + s.kill - 2); }, {once:true});
+    $('cp').onkeydown = e => { if (e.target.tagName === 'SELECT') return; if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowLeft') jump(v.currentTime - (e.shiftKey ? 5 : 1)); else if (e.key === 'ArrowRight') jump(v.currentTime + (e.shiftKey ? 5 : 1)); };
+  }, true);
 }
 // grabs the frame at a time in a clip, one at a time, for the review pictures
 let grabV = null, grabQ = Promise.resolve();
@@ -2912,12 +2964,7 @@ function grabFrame(path, t, cv){ grabQ = grabQ.then(async () => { if (!cv.isConn
 function bindReview(){
   if (!MT_PLAN || !D) return; const p = MT_PLAN;
   main.querySelectorAll('[data-th]').forEach(cv => { const s = p.segs[+cv.dataset.th]; if (s) grabFrame(s.path, s.from + s.kill, cv); });
-  main.querySelectorAll('[data-tl]').forEach(tl => { const i = +tl.dataset.tl;
-    tl.onpointerdown = e => { const s = p.segs[i]; if (!s) return; tl.setPointerCapture(e.pointerId); const dur = s.dur || s.from + s.len, lead = Math.min(s.kill, s.len - .3);
-      const mv = ev => { const r = tl.getBoundingClientRect(), t = Math.max(0, Math.min(dur - .05, (ev.clientX - r.left) / r.width * dur)); s.from = Math.max(0, Math.min(Math.max(0, dur - s.len), t - lead)); s.kill = t - s.from; s.fixed = true;
-        tl.querySelector('i').style.left = (t / dur * 100) + '%'; tl.querySelector('.mtWin').style.left = (s.from / dur * 100) + '%'; const lab = main.querySelector(`[data-lab="${i}"]`); if (lab) lab.textContent = `Kill at ${fmtT(t)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)} · you set this`; };
-      mv(e); tl.onpointermove = mv;
-      tl.onpointerup = () => { tl.onpointermove = null; const t = s.from + s.kill, f = (KILL_FIX.get(s.path) || []).filter(x => Math.abs(x - t) > 2); KILL_FIX.set(s.path, [...f, t]); const cv = main.querySelector(`[data-th="${i}"]`); if (cv) grabFrame(s.path, t, cv); MT_OUT = null; }; }; });
+  main.querySelectorAll('[data-spick]').forEach(b => b.onclick = () => killPicker(+b.dataset.spick));
   main.querySelectorAll('[data-swatch]').forEach(b => b.onclick = () => { const s = p.segs[+b.dataset.swatch]; if (!s) return;
     openBox(`<div class="mtWatch"><h3>${esc(s.title)}</h3><p class="hint">This is exactly the part the edit uses. The red line is where the kill should be.</p><div class="mtWV"><video id="mwV" playsinline autoplay src="${esc(D.mediaUrl(s.path))}#t=${s.from.toFixed(2)},${(s.from + s.len).toFixed(2)}"></video></div><span class="mtTL mtWTL"><i style="left:${(s.kill / s.len * 100).toFixed(1)}%"></i><b id="mwP"></b></span><div class="row" style="margin-top:12px"><button class="btn-g" id="mwAgain">${ic('play', 1)} Again</button><button class="btn-p" data-close>Done</button></div></div>`, null, true);
     const v = $('mwV'); if (!v) return; const tk = setInterval(() => { if (!v.isConnected) { clearInterval(tk); return; } const lt = v.currentTime - s.from; $('mwP').style.left = Math.max(0, Math.min(100, lt / s.len * 100)) + '%'; if (v.currentTime >= s.from + s.len) v.pause(); }, 50);
@@ -3086,10 +3133,10 @@ V.settings = () => {
 function medalDialog44(){
   openBox(`<h3>What Medal saved</h3><p class="hint" id="mdS">Reading Medal's files on this PC. Nothing is changed and nothing is sent anywhere…</p><div id="mdR"></div><div class="row" style="margin-top:12px"><button class="btn-p" data-close>Done</button></div>`, null, true);
   loadMedalEvents(true).then(ev => { const n = Object.keys(ev || {}).length, rp = MEDAL_REPORT || {}, total = Object.values(ev || {}).reduce((a, x) => a + x.length, 0);
-    const lines = [`AZZARO ${VERSION} Medal check`, `Medal folder found: ${rp.found ? 'yes' : 'no'}`, `Clips with kill marks: ${n} (${total} marks)`, '', 'Files:', ...(rp.files || []).slice(0, 80).map(f => `- ${f.file} · ${f.kind} · ${Math.round(f.size / 1024)} KB`), '', 'Database tables (names only):', ...(rp.sqlite || []).flatMap(d => [`${d.file}`, ...d.tables.map(t => `  - ${t.name} (${t.rows} rows): ${t.columns.join(', ')}`)]), '', 'JSON files (top keys only):', ...(rp.json || []).map(j => `- ${j.file}: ${j.keys.join(', ')}`), ...(rp.notes || []).length ? ['', 'Notes:', ...rp.notes.map(x => '- ' + x)] : []];
+    const lines = [`AZZARO ${VERSION} Medal check`, `Medal folder found: ${rp.found ? 'yes' : 'no'}`, `Clips with kill marks: ${n} (${total} marks)`, '', 'Files:', ...(rp.files || []).slice(0, 80).map(f => `- ${f.file} · ${f.kind} · ${Math.round(f.size / 1024)} KB`), '', 'Database tables (names only):', ...(rp.sqlite || []).flatMap(d => [`${d.file}`, ...d.tables.map(t => `  - ${t.name} (${t.rows} rows): ${t.columns.join(', ')}`)]), '', 'Medal event types:', ...(rp.eventTypes || []).map(e => `- ${e.file}: ${e.count} types. Names: ${e.names.join(', ')}. One looks like: ${JSON.stringify(e.sample)}`), '', 'What a clip\'s metadata looks like (your text hidden, only its length):', ...(rp.samples || []).map(x => `- ${x.clip ? 'one of your clips' : 'another item'} (${x.metadataType}): ${JSON.stringify(x.shape).slice(0, 3000)}`), '', 'JSON files (top keys only):', ...(rp.json || []).map(j => `- ${j.file}: ${j.keys.join(', ')}`), ...(rp.notes || []).length ? ['', 'Notes:', ...rp.notes.map(x => '- ' + x)] : []];
     if (!$('mdS')) return;
     $('mdS').textContent = n ? `Medal marked kills in ${n} of your clips. Montages use those first.` : rp.found ? "Medal's files are here, but AZZARO didn't find kill marks in them. Montages find the action by sound instead." : "AZZARO couldn't find Medal's files on this PC.";
-    $('mdR').innerHTML = `<p class="hint">This list has only file names, table names and column names. None of your clips, names or account details are in it.</p><textarea id="mdT" readonly rows="12" style="width:100%;font-family:ui-monospace,monospace;font-size:12px">${esc(lines.join('\n'))}</textarea><div class="row" style="margin-top:8px"><button class="btn-g" id="mdC">${ic('link')} Copy this list</button></div>`;
+    $('mdR').innerHTML = `<p class="hint">This list has file, table and column names, and the layout of one clip's details with all your text hidden (it only shows how long each piece of text is). Times and numbers are kept so AZZARO can find the marks.</p><textarea id="mdT" readonly rows="12" style="width:100%;font-family:ui-monospace,monospace;font-size:12px">${esc(lines.join('\n'))}</textarea><div class="row" style="margin-top:8px"><button class="btn-g" id="mdC">${ic('link')} Copy this list</button></div>`;
     $('mdC').onclick = () => { navigator.clipboard.writeText(lines.join('\n')).then(() => toast('Copied. You can paste it to Claude.')); }; });
 }
 /* =============== 4.4: clearer game news and patch notes =============== */
