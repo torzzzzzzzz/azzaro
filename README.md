@@ -40,3 +40,15 @@ To release an update:
 Installed copies pick it up on their next start.
 
 Game art is shown from Steam, Twitch and IGDB and belongs to its owners. It's loaded on the user's PC and never packed into the app. Icons by [Lucide](https://lucide.dev) (ISC License).
+
+
+## Releasing a new version
+
+GitHub builds and publishes every release by itself (see `.github/workflows/release.yml`).
+
+1. Set the new version in `package.json`, for example `4.5.0`, and commit it.
+2. Push a tag with the same number: `git tag v4.5.0 && git push origin v4.5.0`.
+3. GitHub Actions builds the one-click installer on Windows, writes `latest.yml`, and publishes release v4.5.0 as Latest. Installed copies of AZZARO then show "AZZARO needs to update".
+
+To try a build without publishing, open Actions, pick "Release AZZARO", press Run workflow and leave Publish off. The installer is saved with the run for 14 days.
+If a release for that tag already exists with AZZARO-Setup.exe on it, the workflow leaves it alone.
