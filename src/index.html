@@ -578,6 +578,8 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <div id="launch" hidden><div class="lIn"><small id="lVia"></small><h2 id="lTitle"></h2><div class="lbar"><i id="lBar"></i></div><p id="lMsg"></p><button class="btn-g" id="lClose" style="color:#fff;border-color:rgb(255 255 255/.3)">Back to AZZARO</button></div></div>
 <div id="toast" hidden role="status"></div>
 
+<script src="vendor/mp4-muxer.js"></script>
+<script src="vendor/webm-muxer.js"></script>
 <script>
 {
 /* =============== constants =============== */
@@ -827,7 +829,7 @@ const GAME = {on:false};
 const isIdle = () => document.hidden || GAME.on || !document.hasFocus();
 function setIdle(){
   const idle = isIdle(); document.body.classList.toggle('idle', idle);
-  document.querySelectorAll('video').forEach(v => { if (idle) { if (!v.paused) { v.dataset.wasPlaying = 1; v.pause(); } } else if (v.dataset.wasPlaying || v.autoplay) { delete v.dataset.wasPlaying; if (v.isConnected && v.getBoundingClientRect().width) v.play().catch(() => {}); } });
+  document.querySelectorAll('video:not([data-keep])').forEach(v => { if (idle) { if (!v.paused) { v.dataset.wasPlaying = 1; v.pause(); } } else if (v.dataset.wasPlaying || v.autoplay) { delete v.dataset.wasPlaying; if (v.isConnected && v.getBoundingClientRect().width) v.play().catch(() => {}); } });
 }
 addEventListener('blur', setIdle); addEventListener('focus', () => { if (GAME.on) gameModeOff(); else setIdle(); }); document.addEventListener('visibilitychange', setIdle);
 function gameModeOn(g, fromAzzaro){
@@ -2238,7 +2240,8 @@ const MT_VIBES = {
     {id:'montagem', name:'Slowed montagem', desc:'Fast cuts on every second beat with a hard zoom', like:'Like @j48sonn', grade:'saturate(1.25) contrast(1.15)', trail:.25, glow:.2, pulse:.06, punch:.1, flash:.25, beats:2, text:'bold', vignette:.35, songs:'slowed montagem and funk tracks', sw:['#190a1f','#ff2e63','#ffd369']}
   ]
 };
-const MT_LAYOUTS = [['blur','Blurred background','The whole clip in the middle, a blurred copy fills the top and bottom'],['crop','Center crop','Fills the screen, cuts off the sides'],['bars','Black bars','The whole clip on black']];
+const MT_FILLS = [[.8,'Big','Fills most of the screen and cuts off the sides, like the R6 edits'],[.62,'Medium','A little smaller, shows more of the sides'],[0,'Whole clip','The full wide clip, with more blur around it']];
+const MT_LAYOUTS = [['blur','Blurred background','The clip big in the middle, a blurred copy at the top and bottom'],['crop','Center crop','Fills the screen, cuts off the sides'],['bars','Black bars','The whole clip on black']];
 const mtVibe = (g, v) => (MT_VIBES[g] || MT_VIBES.r6).find(x => x.id === v) || (MT_VIBES[g] || MT_VIBES.r6).find(x => x.def);
 const mtState = () => (S.mtg ||= {game:'r6', vibe:'', layout:'blur', mode:'beat', len:20, song:'', title:'', mark:true, clips:[]});
 const clipGame = c => { const gn = S.games.find(g => g.id === (c.tag || c.game))?.name || ''; const txt = [gn, c.folder || '', c.title || ''].join(' '); return MT_GAMES.find(g => g.re.test(txt))?.id || ''; };
@@ -2338,37 +2341,70 @@ function pickMime(){ for (const m of ['video/mp4;codecs=avc1.640028,mp4a.40.2','
 function mkVideo(){ const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.preload = 'auto'; v.playsInline = true; return v; }
 function loadVid(v, src, ms = 30000){ return new Promise(res => { let done = false; const ok = r => { if (done) return; done = true; res(r); }; v.addEventListener('loadeddata', () => ok(true), {once:true}); v.addEventListener('error', () => ok(false), {once:true}); setTimeout(() => ok(v.readyState >= 1), ms); v.dataset.src = src; v.src = src; v.load(); }); }
 function seekTo(v, src, t){ return new Promise(async res => { if (v.dataset.src !== src) await loadVid(v, src); let done = false; const ok = () => { if (done) return; done = true; res(); }; v.addEventListener('seeked', ok, {once:true}); setTimeout(ok, 3000); v.currentTime = Math.max(0, t); }); }
-async function runEdit(plan, opt){
-  const W = opt.w || 1080, H = opt.h || 1920, k = W / 1080, cv = opt.canvas, ctx = cv.getContext('2d', {alpha:false});
-  cv.width = W; cv.height = H;
-  const vb = plan.vibe, o = plan.o, layout = o.layout || 'blur';
+// Draws one frame of the edit at timeline time t from video v. Shared by the live preview and the frame-by-frame renderer.
+function makeDrawer(plan, cv, W, H){
+  const k = W / 1080, ctx = cv.getContext('2d', {alpha:false}); cv.width = W; cv.height = H;
+  const vb = plan.vibe, o = plan.o, layout = o.layout || 'blur', segs = plan.segs, total = plan.total;
   const small = document.createElement('canvas'); small.width = Math.round(W / 12); small.height = Math.round(H / 12); const sx = small.getContext('2d');
-  const fg = document.createElement('canvas'); fg.width = W; fg.height = Math.round(W * 9 / 16) + 2; const fx = fg.getContext('2d');
+  // the clip box: Big (default) fills 80% of the height and the full width, cropping the sides like real R6 edits
+  const fillF = layout === 'blur' ? (o.fill === 0 ? 0 : (+o.fill || .8)) : 0, boxW = W, boxH = layout === 'crop' ? H : fillF ? Math.round(H * fillF / 2) * 2 : Math.round(W * 9 / 32) * 2, showH = vb.cine ? Math.round(boxH * (layout === 'crop' ? .55 : .76)) : boxH;
+  const fg = document.createElement('canvas'); fg.width = boxW; fg.height = boxH; const fx = fg.getContext('2d');
   const gl = document.createElement('canvas'); gl.width = Math.round(W / 8); gl.height = Math.round(fg.height / 8); const gx = gl.getContext('2d');
-  const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), master = ac.createGain(); master.connect(dest); if (opt.monitor !== false) master.connect(ac.destination);
-  // one player per clip file, all loaded before the edit starts, so every cut is ready in time
+  const edgeT = ctx.createLinearGradient(0, H / 2 - showH / 2 - 26 * k, 0, H / 2 - showH / 2); edgeT.addColorStop(0, 'rgba(0,0,0,0)'); edgeT.addColorStop(1, 'rgba(0,0,0,.35)');
+  const edgeB = ctx.createLinearGradient(0, H / 2 + showH / 2, 0, H / 2 + showH / 2 + 26 * k); edgeB.addColorStop(0, 'rgba(0,0,0,.35)'); edgeB.addColorStop(1, 'rgba(0,0,0,0)');
+  const vign = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, `rgba(0,0,0,${vb.vignette || 0})`);
+  const kills = segs.map(s => s.at + s.kill), shots = segs.flatMap(s => s.shots.map(t => s.at + t)), beats = plan.beats || [], cuts = segs.map(s => s.at);
+  const ease = (t, r) => t < 0 ? 0 : Math.exp(-t * r), last = (a, t) => { let r = -9; for (const x of a) if (x <= t) r = x; return r; };
+  let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return function drawAt(lt, v, fresh = true){
+    const vw = v.videoWidth || 1920, vh = v.videoHeight || 1080, ready = v.readyState >= 2;
+    const lastKill = last(kills, lt), lastShot = last(shots, lt), lastBeat = last(beats, lt), lastCut = last(cuts, lt);
+    const z = 1 + (vb.pulse || 0) * ease(lt - lastBeat, 7) + (vb.punch || 0) * ease(lt - lastKill, 5) + (vb.punch || 0) * .35 * ease(lt - lastShot, 12);
+    const shake = (vb.punch || 0) * 60 * k * ease(lt - lastKill, 9), jx = shake ? (rnd() - .5) * shake : 0, jy = shake ? (rnd() - .5) * shake : 0;
+    ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (ready) { // foreground frame with motion blur trail
+      const fsc = Math.max(boxW / vw, boxH / vh) * z, fdw = vw * fsc, fdh = vh * fsc; fx.filter = vb.grade; fx.globalAlpha = fresh ? Math.max(.25, 1 - (vb.trail || 0)) : 1; fx.drawImage(v, (boxW - fdw) / 2 + jx, (boxH - fdh) / 2 + jy, fdw, fdh); fx.globalAlpha = 1; fx.filter = 'none';
+      if (vb.glow) { gx.filter = 'blur(2px)'; gx.drawImage(fg, 0, 0, gl.width, gl.height); } }
+    if (layout === 'blur') { const bw = ready ? vw : fg.width, bh = ready ? vh : fg.height, sc = Math.max(small.width / bw, small.height / bh) * 1.15; sx.filter = (ready ? vb.grade : 'none') + ' blur(1px) brightness(.72)'; sx.drawImage(ready ? v : fg, (small.width - bw * sc) / 2, (small.height - bh * sc) / 2, bw * sc, bh * sc); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, H); }
+    { const y0 = (H - boxH) / 2; ctx.save(); ctx.beginPath(); ctx.rect(0, H / 2 - showH / 2, W, showH); ctx.clip(); ctx.drawImage(fg, 0, y0);
+      if (vb.glow) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = vb.glow * .6; ctx.drawImage(gl, 0, y0, boxW, boxH); } ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (layout === 'blur') { const y0 = H / 2 - showH / 2, y1 = H / 2 + showH / 2, e = 26 * k; ctx.fillStyle = edgeT; ctx.fillRect(0, y0 - e, W, e); ctx.fillStyle = edgeB; ctx.fillRect(0, y1, W, e); }
+    if (vb.vignette) { ctx.fillStyle = vign; ctx.fillRect(0, 0, W, H); }
+    const fl = (vb.flash || 0) * ease(lt - lastKill, 9) + (o.mode === 'beat' && vb.flash && lastCut > 0 ? vb.flash * .5 * ease(lt - lastCut, 14) : 0);
+    if (fl > .01) { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, fl)})`; ctx.fillRect(0, 0, W, H); }
+    drawText(ctx, W, H, k, vb, o, lt);
+    const fade = Math.min(1, lt / .35, (total - lt) / .5); if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - Math.max(0, fade)})`; ctx.fillRect(0, 0, W, H); }
+  };
+}
+function showView(opt, cv, n){ if (opt.view && n % 3 === 0) { const vc = opt.view, vx = vc.getContext('2d'); if (vc.width !== 270) { vc.width = 270; vc.height = 480; } vx.drawImage(cv, 0, 0, 270, 480); } }
+async function loadPool(plan, opt, ac, master){
   const files = [...new Set(plan.segs.map(s => s.path))], pool = new Map();
-  for (const f of files) { const v = mkVideo(), g = ac.createGain(); ac.createMediaElementSource(v).connect(g).connect(master); pool.set(f, {v, g}); }
-  let nLoaded = 0; opt.onStep && opt.onStep(`Loading ${files.length} clip${files.length === 1 ? '' : 's'}…`);
-  await Promise.all(files.map(f => loadVid(pool.get(f).v, D.mediaUrl(f)).then(r => { nLoaded++; opt.onStep && opt.onStep(`Loading clips (${nLoaded} of ${files.length})…`); return r; })));
-  const vids = [...pool.values()].map(x => x.v), vg = [...pool.values()].map(x => x.g), P = s => pool.get(s.path).v;
-  const gameVol = o.gameVol != null ? o.gameVol : plan.song ? (o.mode === 'single' ? .45 : .28) : 1;
+  for (const f of files) { const v = mkVideo(); v.dataset.keep = 1; let g = null; if (ac) { g = ac.createGain(); ac.createMediaElementSource(v).connect(g).connect(master); } else v.muted = true; pool.set(f, {v, g}); }
+  let n = 0; opt.onStep && opt.onStep(`Loading ${files.length} clip${files.length === 1 ? '' : 's'}…`);
+  await Promise.all(files.map(f => loadVid(pool.get(f).v, D.mediaUrl(f)).then(r => { n++; opt.onStep && opt.onStep(`Loading clips (${n} of ${files.length})…`); return r; })));
+  return pool;
+}
+const gameVolOf = (plan) => plan.o.gameVol != null ? plan.o.gameVol : plan.song ? (plan.o.mode === 'single' ? .45 : .28) : 1;
+
+/* Live preview: plays the edit in real time with sound. */
+async function runEdit(plan, opt){
+  if (opt.record) { const r = await renderEdit(plan, opt).catch(e => { console.warn('render', e); return {fallback:true, err:String(e && e.message || e)}; }); if (!r || !r.fallback) return r; }
+  const W = opt.w || 1080, H = opt.h || 1920, cv = opt.canvas, drawAt = makeDrawer(plan, cv, W, H);
+  const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), master = ac.createGain(); master.connect(dest); if (opt.monitor !== false) master.connect(ac.destination);
+  const pool = await loadPool(plan, opt, ac, master), vids = [...pool.values()].map(x => x.v), P = s => pool.get(s.path).v;
+  [...pool.values()].forEach(x => x.g.gain.value = gameVolOf(plan));
   let songSrc = null;
-  if (plan.song) { try { const ab = await (await fetch(D.mediaUrl(plan.song.path))).arrayBuffer(); const buf = await ac.decodeAudioData(ab); songSrc = ac.createBufferSource(); songSrc.buffer = buf; const sg = ac.createGain(); sg.gain.value = o.songVol != null ? o.songVol : .9; songSrc.connect(sg).connect(master); } catch (e) { songSrc = null; } }
+  if (plan.song) { try { const buf = await ac.decodeAudioData(await (await fetch(D.mediaUrl(plan.song.path))).arrayBuffer()); songSrc = ac.createBufferSource(); songSrc.buffer = buf; const sg = ac.createGain(); sg.gain.value = plan.o.songVol != null ? plan.o.songVol : .9; songSrc.connect(sg).connect(master); } catch (e) { songSrc = null; } }
   const segs = plan.segs, total = plan.total;
   await seekTo(P(segs[0]), D.mediaUrl(segs[0].path), segs[0].from); P(segs[0]).pause();
   if (segs[1] && P(segs[1]) !== P(segs[0])) { await seekTo(P(segs[1]), D.mediaUrl(segs[1].path), segs[1].from); P(segs[1]).pause(); }
   opt.onStep && opt.onStep('');
   let rec = null, chunks = [], mime = '';
   if (opt.record) { mime = pickMime(); const st = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => st.addTrack(t)); rec = new MediaRecorder(st, {mimeType:mime, videoBitsPerSecond:12e6, audioBitsPerSecond:192e3}); rec.ondataavailable = e => e.data.size && chunks.push(e.data); }
-  const vign = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, `rgba(0,0,0,${vb.vignette || 0})`);
-  let cur = 0, stopped = false, killAt = -9, lastCut = 0, shake = 0;
-  const kills = segs.map(s => s.at + s.kill), shots = segs.flatMap(s => s.shots.map(t => s.at + t)), beats = plan.beats || [];
-  const ease = (t, r) => t < 0 ? 0 : Math.exp(-t * r);
+  let cur = 0, stopped = false, n = 0;
   if (D.renderMode) D.renderMode(true);
   await ac.resume(); const t0 = ac.currentTime + .15;
   if (songSrc) songSrc.start(t0, plan.songAt || 0);
-  vg.forEach(g => g.gain.value = gameVol);
   if (rec) rec.start(1000);
   setTimeout(() => P(segs[0]).play().catch(() => {}), 150);
   const draw = () => {
@@ -2376,31 +2412,11 @@ async function runEdit(plan, opt){
     const t = ac.currentTime - t0;
     if (t >= total) { finish(); return; }
     const sNext = segs[cur + 1];
-    if (sNext && t >= sNext.at - .02) { const pv = P(segs[cur]); cur++; const nv = P(sNext); if (nv === pv) { nv.currentTime = sNext.from; } else { pv.pause(); nv.play().catch(() => {}); } lastCut = sNext.at;
+    if (sNext && t >= sNext.at - .02) { const pv = P(segs[cur]); cur++; const nv = P(sNext); if (nv === pv) { nv.currentTime = sNext.from; } else { pv.pause(); nv.play().catch(() => {}); }
       const s2 = segs[cur + 1]; if (s2 && P(s2) !== nv) { const v2 = P(s2); seekTo(v2, D.mediaUrl(s2.path), s2.from).then(() => { if (P(segs[cur]) !== v2) v2.pause(); }); } }
-    const v = P(segs[cur]), vw = v.videoWidth || 1920, vh = v.videoHeight || 1080, lt = t;
-    const lastKill = kills.filter(x => x <= lt).pop() ?? -9, lastShot = shots.filter(x => x <= lt).pop() ?? -9, lastBeat = beats.filter(x => x <= lt).pop() ?? -9;
-    const z = 1 + (vb.pulse || 0) * ease(lt - lastBeat, 7) + (vb.punch || 0) * ease(lt - lastKill, 5) + (vb.punch || 0) * .35 * ease(lt - lastShot, 12);
-    shake = (vb.punch || 0) * 60 * k * ease(lt - lastKill, 9);
-    const jx = shake ? (Math.random() - .5) * shake : 0, jy = shake ? (Math.random() - .5) * shake : 0;
-    // background
-    ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    const ready = v.readyState >= 2;
-    if (ready) { // foreground frame with motion blur trail
-      fx.filter = vb.grade; fx.globalAlpha = Math.max(.25, 1 - (vb.trail || 0)); fx.drawImage(v, 0, 0, fg.width, fg.height); fx.globalAlpha = 1; fx.filter = 'none';
-      if (vb.glow) { gx.filter = 'blur(2px)'; gx.drawImage(fg, 0, 0, gl.width, gl.height); } }
-    if (layout === 'blur') { const bw = ready ? vw : fg.width, bh = ready ? vh : fg.height, sc = Math.max(small.width / bw, small.height / bh) * 1.15; sx.filter = (ready ? vb.grade : 'none') + ' blur(1px) brightness(.72)'; sx.drawImage(ready ? v : fg, (small.width - bw * sc) / 2, (small.height - bh * sc) / 2, bw * sc, bh * sc); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, H); }
-    if (layout === 'crop') { const sc = Math.max(W / fg.width, H / fg.height) * z, dw = fg.width * sc, dh = fg.height * sc; ctx.drawImage(fg, (W - dw) / 2 + jx, (H - dh) / 2 + jy, dw, dh); if (vb.glow) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = vb.glow * .6; ctx.drawImage(gl, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } }
-    else { const fs = layout === 'blur' ? .92 : 1, dw = W * fs * z, dh = dw * fg.height / fg.width, x0 = (W - dw) / 2 + jx, y0 = (H - dh) / 2 + jy;
-      ctx.save(); if (layout === 'blur') { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 40 * k; } ctx.beginPath(); const cy = H / 2, ch = Math.min(dh, W * fs * 9 / 16 * (vb.cine ? .76 : 1)); ctx.rect(0, cy - ch / 2, W, ch); ctx.clip(); ctx.drawImage(fg, x0, y0, dw, dh);
-      if (vb.glow) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = vb.glow * .6; ctx.drawImage(gl, x0, y0, dw, dh); } ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    if (vb.vignette) { ctx.fillStyle = vign; ctx.fillRect(0, 0, W, H); }
-    const fl = (vb.flash || 0) * ease(lt - lastKill, 9) + (o.mode === 'beat' && vb.flash ? vb.flash * .5 * ease(lt - lastCut, 14) : 0);
-    if (fl > .01) { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, fl)})`; ctx.fillRect(0, 0, W, H); }
-    drawText(ctx, W, H, k, vb, o, lt);
-    const fade = Math.min(1, lt / .35, (total - lt) / .5); if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - Math.max(0, fade)})`; ctx.fillRect(0, 0, W, H); }
-    if (total - lt < .5) master.gain.value = Math.max(0, (total - lt) / .5);
-    opt.onProgress && opt.onProgress(lt / total, lt);
+    drawAt(t, P(segs[cur]));
+    if (total - t < .5) master.gain.value = Math.max(0, (total - t) / .5);
+    showView(opt, cv, n++); opt.onProgress && opt.onProgress(t / total, t);
   };
   const tick = setInterval(draw, 1000 / 30);
   let resolveDone; const done = new Promise(r => resolveDone = r);
@@ -2414,9 +2430,96 @@ async function runEdit(plan, opt){
   RENDER = {stop:() => { opt.cancelled = true; finish(); }};
   const out = await done; RENDER = null; return out;
 }
+
+/* Frame-by-frame renderer: every frame is drawn and encoded at its exact time, so the video is smooth on any PC.
+   Slow PCs just take longer. Sound is mixed separately and lined up to the frame. */
+const fullAudio = new Map();
+async function decodeFull(p){ if (fullAudio.has(p)) return fullAudio.get(p); let b = null; try { const oc = new OfflineAudioContext(2, 1, 48000); b = await oc.decodeAudioData(await (await fetch(D.mediaUrl(p))).arrayBuffer()); } catch (e) {} fullAudio.set(p, b); return b; }
+async function pickCodecs(W, H){
+  if (!window.VideoEncoder || !window.AudioEncoder || !window.Mp4Muxer) return null;
+  const vOk = async c => { try { return (await VideoEncoder.isConfigSupported({codec:c, width:W, height:H, bitrate:12e6, framerate:30})).supported; } catch (e) { return false; } };
+  const aOk = async c => { try { return (await AudioEncoder.isConfigSupported({codec:c, sampleRate:48000, numberOfChannels:2, bitrate:192000})).supported; } catch (e) { return false; } };
+  for (const c of ['avc1.640028', 'avc1.4d0028', 'avc1.42002a']) if (await vOk(c)) return {kind:'mp4', video:c, audio:await aOk('mp4a.40.2') ? 'mp4a.40.2' : await aOk('opus') ? 'opus' : ''};
+  if (window.WebMMuxer && await vOk('vp09.00.40.08')) return {kind:'webm', video:'vp09.00.40.08', audio:await aOk('opus') ? 'opus' : ''};
+  return null;
+}
+async function renderEdit(plan, opt){
+  const W = opt.w || 1080, H = opt.h || 1920, FPS = 30, total = plan.total, segs = plan.segs, nF = Math.round(total * FPS);
+  const cod = await pickCodecs(W, H); if (!cod) return {fallback:true};
+  const cv = opt.canvas, drawAt = makeDrawer(plan, cv, W, H);
+  let cancelled = false; RENDER = {stop:() => { cancelled = true; }};
+  if (D.renderMode) D.renderMode(true);
+  try {
+    // 1. sound
+    opt.onStep && opt.onStep('Mixing the sound…');
+    const SR = 48000, oac = new OfflineAudioContext(2, Math.ceil(total * SR), SR), master = oac.createGain(); master.connect(oac.destination);
+    master.gain.setValueAtTime(1, Math.max(0, total - .5)); master.gain.linearRampToValueAtTime(0, total);
+    const gv = gameVolOf(plan);
+    for (const s of segs) { const b = await decodeFull(s.path); if (!b) continue; const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = b; g.gain.value = gv; src.connect(g).connect(master); src.start(s.at, s.from, s.len); }
+    if (plan.song) { const b = await decodeFull(plan.song.path); if (b) { const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = b; g.gain.value = plan.o.songVol != null ? plan.o.songVol : .9; src.connect(g).connect(master); src.start(0, plan.songAt || 0, total); } }
+    const mix = await oac.startRendering();
+    // 2. muxer and encoders
+    const Mx = cod.kind === 'mp4' ? Mp4Muxer : WebMMuxer, target = new Mx.ArrayBufferTarget();
+    const muxer = cod.kind === 'mp4'
+      ? new Mp4Muxer.Muxer({target, video:{codec:'avc', width:W, height:H, frameRate:FPS}, audio:cod.audio ? {codec:cod.audio === 'opus' ? 'opus' : 'aac', sampleRate:SR, numberOfChannels:2} : undefined, fastStart:'in-memory', firstTimestampBehavior:'offset'})
+      : new WebMMuxer.Muxer({target, video:{codec:'V_VP9', width:W, height:H, frameRate:FPS}, audio:cod.audio ? {codec:'A_OPUS', sampleRate:SR, numberOfChannels:2} : undefined, firstTimestampBehavior:'offset'});
+    let encErr = null;
+    const venc = new VideoEncoder({output:(c, m) => muxer.addVideoChunk(c, m), error:e => encErr = e});
+    venc.configure({codec:cod.video, width:W, height:H, bitrate:12e6, framerate:FPS, ...(cod.kind === 'mp4' ? {avc:{format:'avc'}} : {})});
+    if (cod.audio) {
+      const aenc = new AudioEncoder({output:(c, m) => muxer.addAudioChunk(c, m), error:e => encErr = e});
+      aenc.configure({codec:cod.audio, sampleRate:SR, numberOfChannels:2, bitrate:192000});
+      const L = mix.getChannelData(0), R = mix.getChannelData(1), step = 4800;
+      for (let i = 0; i < mix.length; i += step) { const n = Math.min(step, mix.length - i), data = new Float32Array(n * 2); data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+        const ad = new AudioData({format:'f32-planar', sampleRate:SR, numberOfFrames:n, numberOfChannels:2, timestamp:Math.round(i / SR * 1e6), data}); aenc.encode(ad); ad.close(); }
+      await aenc.flush(); aenc.close();
+    }
+    // 3. pictures: play each part slowly enough that every frame gets drawn
+    const pool = await loadPool(plan, opt, null, null), P = s => pool.get(s.path).v;
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1'; document.body.appendChild(host);
+    pool.forEach(x => { x.v.style.width = '2px'; host.appendChild(x.v); });
+    opt.onStep && opt.onStep('');
+    let fi = 0, rate = 1, nDraw = 0;
+    const emit = async (t, v, fresh) => { drawAt(t, v, fresh); const vf = new VideoFrame(cv, {timestamp:Math.round(fi * 1e6 / FPS), duration:Math.round(1e6 / FPS)}); venc.encode(vf, {keyFrame:fi % 60 === 0}); vf.close(); fi++; showView(opt, cv, nDraw++); opt.onProgress && opt.onProgress(fi / nF, t);
+      while (venc.encodeQueueSize > 6 && !encErr) await new Promise(r => setTimeout(r, 4)); };
+    for (let si = 0; si < segs.length && !cancelled; si++) {
+      const s = segs[si], v = P(s), endF = si === segs.length - 1 ? nF : Math.round(segs[si + 1].at * FPS);
+      await seekTo(v, D.mediaUrl(s.path), s.from);
+      const useRVFC = 'requestVideoFrameCallback' in v;
+      if (useRVFC) {
+        // frames come as the clip plays; if drawing can't keep up, the clip plays slower
+        await new Promise(res => {
+          let done = false, lastMT = s.from, idle;
+          const fin = () => { if (done) return; done = true; clearTimeout(idle); v.pause(); res(); };
+          const kick = () => { clearTimeout(idle); idle = setTimeout(async () => { // no frame for a while: step by seeking instead
+            v.pause(); while (fi < endF && !cancelled) { const want = s.from + (fi / FPS - s.at); await seekTo(v, D.mediaUrl(s.path), Math.min(want, (v.duration || want) - .02)); await emit(fi / FPS, v, true); } fin(); }, 2500); };
+          const onFrame = async (_now, meta) => {
+            if (done) return; kick();
+            const mt = meta.mediaTime, tl = s.at + (mt - s.from);
+            if (fi < endF && fi / FPS <= tl + .5 / FPS) { v.pause(); let k0 = 0; while (fi < endF && fi / FPS <= tl + .5 / FPS && !cancelled) { await emit(fi / FPS, v, k0++ === 0); }
+              if (k0 > 1 && mt - lastMT > 1.6 / FPS) rate = Math.max(.1, rate * .7); else if (k0 <= 1 && rate < 1) rate = Math.min(1, rate * 1.1);
+              v.playbackRate = rate; if (fi < endF && !cancelled) v.play().catch(() => {}); }
+            lastMT = mt;
+            if (fi >= endF || cancelled || v.ended) { if (v.ended) while (fi < endF && !cancelled) await emit(fi / FPS, v, false); fin(); return; }
+            v.requestVideoFrameCallback(onFrame);
+          };
+          v.requestVideoFrameCallback(onFrame); v.playbackRate = rate; kick(); v.play().catch(() => {});
+        });
+      } else { while (fi < endF && !cancelled) { await seekTo(v, D.mediaUrl(s.path), s.from + (fi / FPS - s.at)); await emit(fi / FPS, v, true); } }
+      if (encErr) throw encErr;
+    }
+    pool.forEach(x => { x.v.pause(); x.v.removeAttribute('src'); x.v.load(); }); host.remove();
+    if (cancelled) { try { venc.close(); } catch (e) {} return null; }
+    await venc.flush(); venc.close(); if (encErr) throw encErr; muxer.finalize();
+    return {blob:new Blob([target.buffer], {type:cod.kind === 'mp4' ? 'video/mp4' : 'video/webm'}), ext:cod.kind};
+  } finally { if (D.renderMode) D.renderMode(false); RENDER = null; }
+}
 function drawText(ctx, W, H, k, vb, o, t){
   const title = String(o.title || '').trim(), mark = o.mark && S.profile?.name ? '@' + S.profile.name.replace(/\s+/g, '').toLowerCase() : '';
-  const topY = H * .19, a = Math.min(1, t / .5);
+  // text sits in the blurred strips above and below the clip
+  const f = (o.layout || 'blur') === 'blur' ? (o.fill === 0 ? 0 : (+o.fill || .8)) : 0, strip = f ? H * (1 - f) / 2 : 0;
+  const topY = f ? strip / 2 : H * .19, markY = f ? H - strip / 2 : H * .82, a = Math.min(1, t / .5);
+  k = f ? k * Math.min(1, strip * .6 / (96 * k)) : k;
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (title) {
     if (vb.text === 'caption') { ctx.font = `700 ${52 * k}px "Segoe UI", system-ui, sans-serif`; const w = Math.min(W * .86, ctx.measureText(title).width + 56 * k), h = 92 * k; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, topY - h / 2, w, h, 18 * k); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillText(title, W / 2, topY, W * .8); }
@@ -2425,7 +2528,7 @@ function drawText(ctx, W, H, k, vb, o, t){
     else if (vb.text === 'soft') { ctx.font = `600 ${60 * k}px "Segoe UI", system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 20 * k; ctx.fillText(title.toLowerCase(), W / 2, topY, W * .86); }
     else { ctx.font = `900 ${96 * k}px "Arial Black", Impact, sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = 12 * k; ctx.strokeStyle = '#000'; ctx.strokeText(title, W / 2, topY, W * .9); ctx.fillStyle = '#fff'; ctx.fillText(title, W / 2, topY, W * .9); }
   }
-  if (mark) { ctx.shadowBlur = 0; ctx.globalAlpha = a * .75; ctx.font = `700 ${34 * k}px "Segoe UI", system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(mark, W / 2, H * .82); }
+  if (mark) { ctx.shadowBlur = 0; ctx.globalAlpha = a * .75; ctx.font = `700 ${34 * k}px "Segoe UI", system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(mark, W / 2, markY); }
   ctx.restore();
 }
 
@@ -2568,7 +2671,8 @@ V.montage = () => {
    <section class="card mtStep">${step(2, 'Vibe and style', 'This sets the color, blur, text and how fast it cuts.')}
     <div class="mtVibes">${vibes.map(x => `<button class="mtVibe${x.id === vb.id ? ' on' : ''}" data-mv="${x.id}"><span class="mtSw" style="background:linear-gradient(135deg,${x.sw.join(',')})"></span><b>${esc(x.name)}${x.def ? ' <em>Default</em>' : ''}</b><small>${esc(x.desc)}</small><i>${esc(x.like)}</i></button>`).join('')}</div>
     <label class="mtLbl">Layout</label><div class="seg mtSeg">${MT_LAYOUTS.map(([id, n, d]) => `<button data-ml="${id}" class="${(m.layout || 'blur') === id ? 'on' : ''}" title="${esc(d)}">${esc(n)}${id === 'blur' ? ' <em>Default</em>' : ''}</button>`).join('')}</div>
-    <div class="mtLook"><canvas id="mtLook" width="270" height="480" aria-label="How the layout looks"></canvas><div><p class="hint" style="margin-top:0">${esc((MT_LAYOUTS.find(x => x[0] === (m.layout || 'blur')) || MT_LAYOUTS[0])[2])}.</p><label for="mtTitle" class="mtLbl">Text at the top (optional)</label><input id="mtTitle" maxlength="40" value="${esc(m.title || '')}" placeholder="${esc(vb.text === 'quote' ? 'A line for the quote' : 'Like: clean 1v3')}"><label class="mtChk"><input type="checkbox" id="mtMark" ${m.mark ? 'checked' : ''}> Put my name on it${S.profile?.name ? ` (@${esc(S.profile.name.replace(/\s+/g, '').toLowerCase())})` : ''}</label></div></div>
+    ${(m.layout || 'blur') === 'blur' ? `<label class="mtLbl">Clip size</label><div class="seg mtSeg">${MT_FILLS.map(([f, n, d]) => `<button data-mf="${f}" class="${(m.fill ?? .8) == f ? 'on' : ''}" title="${esc(d)}">${esc(n)}${f === .8 ? ' <em>Default</em>' : ''}</button>`).join('')}</div>` : ''}
+    <div class="mtLook"><canvas id="mtLook" width="270" height="480" aria-label="How the layout looks"></canvas><div><p class="hint" style="margin-top:0">${esc((m.layout || 'blur') === 'blur' ? (MT_FILLS.find(x => x[0] == (m.fill ?? .8)) || MT_FILLS[0])[2] : (MT_LAYOUTS.find(x => x[0] === m.layout) || MT_LAYOUTS[0])[2])}.</p><label for="mtTitle" class="mtLbl">Text at the top (optional)</label><input id="mtTitle" maxlength="40" value="${esc(m.title || '')}" placeholder="${esc(vb.text === 'quote' ? 'A line for the quote' : 'Like: clean 1v3')}"><label class="mtChk"><input type="checkbox" id="mtMark" ${m.mark ? 'checked' : ''}> Put my name on it${S.profile?.name ? ` (@${esc(S.profile.name.replace(/\s+/g, '').toLowerCase())})` : ''}</label></div></div>
    </section>
    <section class="card mtStep">${step(3, 'Edit type')}
     <div class="mtModes"><button class="mtMode${single ? ' on' : ''}" data-mm="single"><b>Single clip</b><small>One clip from start to finish, with the best moment on a beat. Like your four editors.</small></button><button class="mtMode${!single ? ' on' : ''}" data-mm="beat"><b>Beat-cut montage</b><small>Several clips cut to the beat, each kill landing on a beat.</small></button></div>
@@ -2613,6 +2717,7 @@ function bindMontage(){
   main.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { if (m.game === b.dataset.mg) return; m.game = b.dataset.mg; m.vibe = ''; m.clips = []; replan(); sfx('nav'); re(); });
   main.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { m.vibe = b.dataset.mv; if (MT_PLAN) MT_PLAN.vibe = mtVibe(m.game, m.vibe); sfx(); re(); });
   main.querySelectorAll('[data-ml]').forEach(b => b.onclick = () => { m.layout = b.dataset.ml; sfx(); re(); });
+  main.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { m.fill = +b.dataset.mf; sfx(); re(); });
   main.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { if (m.mode === b.dataset.mm) return; m.mode = b.dataset.mm; if (m.mode === 'single') m.clips = m.clips.slice(0, 1); replan(); sfx(); re(); });
   main.querySelectorAll('[data-mlen]').forEach(b => b.onclick = () => { m.len = +b.dataset.mlen; replan(); re(); });
   $('mtTitle').oninput = e => { m.title = e.target.value; save(); drawLook(); }; $('mtMark').onchange = e => { m.mark = e.target.checked; save(); drawLook(); };
@@ -2637,15 +2742,15 @@ function bindMontage(){
   const stage = (on) => { $('mtStage').hidden = !on; $('mtBarW').hidden = !on; ['mtFind','mtPrev','mtRender'].forEach(id => $(id).disabled = on); };
   const play = async record => {
     if (!MT_PLAN || RENDER) return; if (GAME.on || playing.size) { toast('Close your game first. Rendering uses your PC while it runs.'); return; }
-    MT_PLAN.vibe = mtVibe(m.game, m.vibe); MT_PLAN.o = {...MT_PLAN.o, layout:m.layout, title:m.title, mark:m.mark, vibe:m.vibe};
+    MT_PLAN.vibe = mtVibe(m.game, m.vibe); MT_PLAN.o = {...MT_PLAN.o, layout:m.layout, fill:m.fill ?? .8, title:m.title, mark:m.mark, vibe:m.vibe};
     stage(true); msg(record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview');
-    const cv = $('mtCanvas'); let out = null;
-    try { out = await runEdit(MT_PLAN, {canvas:cv, record, w:record ? 1080 : 540, h:record ? 1920 : 960, onStep:t => msg(t || (record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview')), onProgress:p => { if ($('mtBar')) $('mtBar').style.width = (p * 100) + '%'; }}); }
+    const cv = document.createElement('canvas'); let out = null; const nm = (m.title || `${MT_GAMES.find(x => x.id === m.game).short} ${mtVibe(m.game, m.vibe).name}`).slice(0, 50), mGame = m.game, mVibe = m.vibe;
+    try { out = await runEdit(MT_PLAN, {canvas:cv, view:$('mtCanvas'), record, w:record ? 1080 : 540, h:record ? 1920 : 960, onStep:t => msg(t || (record ? 'Rendering. It plays through once in real time, so keep AZZARO open.' : 'Preview')), onProgress:p => { if ($('mtBar')) $('mtBar').style.width = (p * 100) + '%'; }}); }
     catch (e) { msg(`That didn't work: ${e.message || e}.`); stage(false); return; }
     if (!$('mtStage')) return; stage(false);
-    if (record && out && out.blob.size) { msg('Saving…'); const nm = (m.title || `${MT_GAMES.find(x => x.id === m.game).short} ${mtVibe(m.game, m.vibe).name}`).slice(0, 50);
+    if (record && out && out.blob.size) { msg('Saving…');
       const r = await D.saveMontage(new Uint8Array(await out.blob.arrayBuffer()), nm, out.ext); if (!r.ok) { msg(`Couldn't save it: ${r.error}.`); return; }
-      MT_OUT = r; (S.montages ||= []).unshift({id:'m' + Date.now().toString(36), name:r.name.replace(/\.\w+$/, ''), path:r.path, game:m.game, vibe:m.vibe, at:Date.now()}); save(); msg(''); blip(990, .12); rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); toast('Your montage is ready.'); }
+      MT_OUT = r; (S.montages ||= []).unshift({id:'m' + Date.now().toString(36), name:r.name.replace(/\.\w+$/, ''), path:r.path, game:mGame, vibe:mVibe, at:Date.now()}); save(); msg(''); blip(990, .12); rerender(); document.getElementById('mtReview')?.scrollIntoView({block:'start'}); toast('Your montage is ready.'); }
     else msg('');
   };
   $('mtPrev').onclick = () => play(false); $('mtRender').onclick = () => play(true); $('mtStop').onclick = () => RENDER && RENDER.stop();
@@ -2669,8 +2774,8 @@ function drawLook(){
   x.filter = 'none'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
   if (lay === 'blur') { x.filter = 'blur(10px) brightness(.7)'; x.drawImage(fg, -W * .9, -10, W * 2.8, H + 20); x.filter = 'none'; }
   if (lay === 'crop') x.drawImage(fg, (W - H * 16 / 9) / 2, 0, H * 16 / 9, H);
-  else { const fs = lay === 'blur' ? .92 : 1, dw = W * fs, dh = dw * 9 / 16, ch = vb.cine ? dh * .76 : dh; x.save(); x.beginPath(); x.rect(0, H / 2 - ch / 2, W, ch); x.clip(); x.drawImage(fg, (W - dw) / 2, (H - dh) / 2, dw, dh); x.restore(); }
-  drawText(x, W, H, W / 1080, vb, {title:m.title || (vb.text === 'quote' ? 'One more round' : 'clean 1v3'), mark:m.mark}, 1);
+  else { const f = lay === 'blur' ? (m.fill ?? .8) : 0, bh = f ? H * f : W * 9 / 16, sc = Math.max(W / 320, bh / 180), dw = 320 * sc, dh = 180 * sc, ch = vb.cine ? bh * .76 : bh; x.save(); x.beginPath(); x.rect(0, H / 2 - ch / 2, W, ch); x.clip(); x.drawImage(fg, (W - dw) / 2, (H - dh) / 2, dw, dh); x.restore(); }
+  drawText(x, W, H, W / 1080, vb, {title:m.title || (vb.text === 'quote' ? 'One more round' : 'clean 1v3'), mark:m.mark, layout:m.layout || 'blur', fill:m.fill ?? .8}, 1);
 }
 
 // read-only peek for automated checks
