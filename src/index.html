@@ -669,7 +669,7 @@ body.idle main.enter,body.idle .stagger>*,body.idle .dlg,body.idle .box{animatio
 <script>
 {
 /* =============== constants =============== */
-const VERSION = '4.4.4';
+const VERSION = '4.4.5';
 const D = window.azz || null; // desktop bridge from the Electron preload
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2400,7 +2400,7 @@ async function planEdit(o, onStep){
   if (o.mode === 'single') {
     // about 2 seconds or more of lead-up, then a short or longer hold after the kill
     // with no kill marked by Medal, nothing is called a kill: the part sits near the end, where Medal clips usually have the action, until you pick the kill
-    const {c, m} = info[0], nomark = !solid(info[0]), p = nomark ? Math.max(0, m.dur - 3) : m.peaks[0].t, post = Math.max(.6, Math.min(o.after === 'long' ? 3 : 1.5, m.dur - p)), pre = Math.min(p, Math.max(2, target - post)), start = Math.max(0, p - pre), end = Math.min(m.dur, p + post);
+    const {c, m} = info[0], nomark = !solid(info[0]), p = nomark ? (m.peaks[0] ? m.peaks[0].t : Math.max(0, m.dur - 3)) : m.peaks[0].t, post = Math.max(.6, Math.min(o.after === 'long' ? 3 : 1.5, m.dur - p)), pre = Math.min(p, Math.max(2, target - post)), start = Math.max(0, p - pre), end = Math.min(m.dur, p + post);
     let songAt = 0;
     if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) { const want = songAt + (p - start), nb = beats.beats.reduce((a, t) => Math.abs(t - want) < Math.abs(a - want) ? t : a, 1e9); if (Math.abs(nb - want) <= B / 2) songAt = Math.max(0, songAt + nb - want); } }
     else if (beats) { const drop = startOnBar(target) + 8 * B; songAt = Math.max(0, drop - (p - start)); const k = beats.beats.findIndex(t => t >= songAt + (p - start) - .01); if (k >= 0) songAt = Math.max(0, beats.beats[k] - (p - start)); if (songAt + (end - start) > beats.dur) songAt = Math.max(0, beats.dur - (end - start)); }
@@ -2411,16 +2411,19 @@ async function planEdit(o, onStep){
   // each part: about 2 seconds of lead-up to the kill (on a beat), then 1 beat after it, or 2 if you chose a longer hold
   const hitBeats = Math.max(1, Math.round(2 / B)), hit = hitBeats * B; let per = (hitBeats + (o.after === 'long' ? 2 : 1)) * B; while (per < 1.4) per += B;
   const n = Math.max(2, Math.round(target / per));
-  // 4.4.3: only clips with a kill marked by Medal (or picked by you) are used; loud sounds alone never count as kills
+  // 4.4.5: every clip goes in. Medal's marks decide the kill when a clip has them; a clip with no mark gets one part
+  // around its biggest moment, labeled in Review as not a marked kill
   const quiet = info.filter(x => !solid(x));
-  if (quiet.length === info.length) throw new Error("Medal didn't mark a kill in any of these clips. Pick clips that show kill marks in Medal, or switch to Single clip and choose the kill yourself in Open clip");
-  for (const q of quiet) info.splice(info.indexOf(q), 1);
   // each clip's best moment always counts; a second moment only if it's nearly as big, so quiet gunfire doesn't get passed off as a kill
-  const cands = []; info.forEach(({c, m}) => m.peaks.forEach((pk, r) => { if (r && !pk.fixed && pk.s < .7 * m.peaks[0].s) return; cands.push({c, m, pk, s:pk.s * (r && !pk.fixed ? .6 : 1) + (r ? 0 : 1e-6)}); }));
+  const cands = []; info.forEach(x => { const {c, m} = x, marked = solid(x); if (!marked) { const pk = m.peaks[0] || {t:Math.max(0, m.dur - 3), s:0}; cands.push({c, m, pk:{...pk, nomark:true}, s:1e-3 + pk.s * 1e-6}); return; }
+    m.peaks.forEach((pk, r) => { if (r && !pk.fixed && pk.s < .7 * m.peaks[0].s) return; cands.push({c, m, pk, s:pk.s * (r && !pk.fixed ? .6 : 1) + (r ? 0 : 1e-6)}); }); });
   cands.sort((a, b) => b.s - a.s);
-  const pick = []; const perClip = new Map();
-  for (const x of cands) { if (pick.length >= n) break; const k = perClip.get(x.c.id) || 0; if (k >= Math.ceil(n / info.length)) continue; perClip.set(x.c.id, k + 1); pick.push(x); }
-  for (const x of cands) { if (pick.length >= n) break; if (!pick.includes(x)) pick.push(x); }
+  // every clip you picked gets at least one part (the edit grows if needed), then the rest of the length goes to more marked kills
+  const pick = []; const perClip = new Map(), nn = Math.max(n, info.length);
+  for (const x of cands) if (!perClip.has(x.c.id)) { perClip.set(x.c.id, 1); pick.push(x); }
+  for (const x of cands) { if (pick.length >= nn) break; if (pick.includes(x)) continue; const k = perClip.get(x.c.id) || 0; if (k >= Math.ceil(nn / info.length)) continue; perClip.set(x.c.id, k + 1); pick.push(x); }
+  for (const x of cands) { if (pick.length >= nn) break; if (!pick.includes(x)) pick.push(x); }
+  pick.sort((a, b) => b.s - a.s);
   // never use the same moment twice; with fewer moments the edit is just shorter
   const best = pick[0], second = pick[1], rest = pick.slice(2).sort((a, b) => (a.c.at || 0) - (b.c.at || 0));
   const order = pick.length > 2 ? [second, ...rest, best] : pick.length === 2 ? [second, best] : [best];
@@ -2429,7 +2432,7 @@ async function planEdit(o, onStep){
   let songAt = beats ? startOnBar(total) : 0;
   if (song && o.songStart != null && isFinite(o.songStart)) { songAt = Math.max(0, +o.songStart); if (beats) songAt = beats.beats.reduce((a, t) => Math.abs(t - songAt) < Math.abs(a - songAt) ? t : a, songAt); }
   const short = pick.length < n;
-  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), dur:x.m.dur, guess:!!x.m.noAudio, fixed:!!x.pk.fixed, medal:x.pk.medal || '', from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
+  order.forEach((x, i) => { const len = per, start = Math.max(0, Math.min(x.m.dur - len, x.pk.t - hit)); segs.push({clip:x.c.id, title:x.c.title, path:clipPath(x.c), dur:x.m.dur, guess:!!x.m.noAudio, nomark:!!x.pk.nomark, fixed:!!x.pk.fixed, medal:x.pk.medal || '', from:start, len, at:i * per, kill:x.pk.t - start, shots:x.m.shots.filter(t => t >= start && t <= start + len).map(t => t - start)}); });
   const bt = beats ? beats.beats.map(t => t - songAt).filter(t => t >= -.01 && t <= total) : Array.from({length:Math.ceil(total / B)}, (_, i) => i * B);
   return {segs, total, song, songAt, beat:B, beats:bt, vibe, o, short, want:target, quiet:quiet.map(x => x.c.title)};
 }
@@ -2914,10 +2917,10 @@ V.montage = () => {
 function planHTML(){
   if (!MT_PLAN) return `<p class="hint">Press Find the best moments, or just press Preview or Render and AZZARO finds them for you.</p>`;
   const p = MT_PLAN;
-  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}.${p.short ? ` These clips only had ${p.segs.length} good moments, so it's shorter than ${p.want} seconds. Add more clips for a longer edit.` : ''}${p.quiet && p.quiet.length ? ` Left out ${p.quiet.length} clip${p.quiet.length === 1 ? '' : 's'} with no kill marked by Medal: ${esc(p.quiet.slice(0, 4).join(', '))}${p.quiet.length > 4 ? '…' : ''}.` : ''}</p>
-   <p class="hint mtKillTip">Kills come only from Medal's kill marks (or the ones you pick). Press Open clip to see the whole clip with Medal's marks on the timeline.</p>
+  return `<p class="hint">${p.segs.length} part${p.segs.length === 1 ? '' : 's'}, ${Math.round(p.total)} seconds${p.song ? `, on ${esc(p.song.name)} at ${Math.round(60 / p.beat)} BPM` : ', with the game sound'}.${p.short ? ` These clips only had ${p.segs.length} good moments, so it's shorter than ${p.want} seconds. Add more clips for a longer edit.` : ''}${p.quiet && p.quiet.length ? ` ${p.quiet.length} clip${p.quiet.length === 1 ? ' has' : 's have'} no kill marked by Medal, so ${p.quiet.length === 1 ? 'it uses its' : 'they use their'} biggest moment: ${esc(p.quiet.slice(0, 4).join(', '))}${p.quiet.length > 4 ? '…' : ''}.` : ''}</p>
+   <p class="hint mtKillTip">Kills come from Medal's kill marks (or the ones you pick). Clips Medal didn't mark still go in, around their biggest moment. Press Open clip to see the whole clip with the marks on the timeline.</p>
    <ol class="mtSegs">${p.segs.map((s, i) => { const dur = s.dur || s.from + s.len, k = s.from + s.kill;
-     return `<li data-seg="${i}"><button class="mtThB" data-spick="${i}" aria-label="Open ${esc(s.title)}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas></button><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.nomark ? ' · no kill marked by Medal, open the clip to choose it' : s.fixed ? ' · you set this' : s.medal ? ` · ${/^mark/.test(s.medal) ? 'marked by Medal' : `marked by Medal (${esc(s.medal)})`}` : ''}</small>
+     return `<li data-seg="${i}"><button class="mtThB" data-spick="${i}" aria-label="Open ${esc(s.title)}"><canvas class="mtTh" width="240" height="135" data-th="${i}"></canvas></button><div><b>${esc(s.title)}</b><small data-lab="${i}">Kill at ${fmtT(k)} · uses ${fmtT(s.from)} to ${fmtT(s.from + s.len)}${s.nomark ? ' · Medal didn\'t mark a kill here, so this uses the biggest moment. Open the clip to pick the kill' : s.fixed ? ' · you set this' : s.medal ? ` · ${/^mark/.test(s.medal) ? 'marked by Medal' : `marked by Medal (${esc(s.medal)})`}` : ''}</small>
        <span class="mtTL" data-spick="${i}" title="Open the clip"><span class="mtWin" style="left:${(s.from / dur * 100).toFixed(2)}%;width:${(s.len / dur * 100).toFixed(2)}%"></span><i style="left:${(k / dur * 100).toFixed(2)}%"></i></span></div>
      <div class="row"><button class="btn-g" data-spick="${i}">${ic('film')} Open clip</button><button class="btn-g" data-swatch="${i}">${ic('play', 1)} Watch</button><button class="btn-g btn-i" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="btn-g btn-i" data-sdn="${i}" aria-label="Move down" ${i < p.segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn-g" data-sswap="${i}">Swap</button>${p.segs.length > 1 ? `<button class="btn-g btn-i" data-sdel="${i}" aria-label="Drop this part">${ic('trash')}</button>` : ''}</div></li>`; }).join('')}</ol>`;
 }

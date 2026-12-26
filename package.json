@@ -1,7 +1,7 @@
 {
   "name": "azzaro",
   "productName": "AZZARO",
-  "version": "4.4.4",
+  "version": "4.4.5",
   "description": "AZZARO: game launcher and streamer hub",
   "author": "torz",
   "main": "main.js",
