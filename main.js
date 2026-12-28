@@ -1,7 +1,7 @@
 // AZZARO desktop app: main process.
 // Serves the app from a private local web server (needed so Twitch and YouTube players work),
 // launches games through their launchers, scans the PC for installed games, and keeps your data in a file.
-const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification, Tray, Menu, nativeImage, globalShortcut, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification, Tray, Menu, nativeImage, globalShortcut, safeStorage, session } = require('electron');
 const os = require('os');
 const netSock = require('net');
 const path = require('path');
@@ -48,7 +48,7 @@ async function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 880, minWidth: 420, minHeight: 600, backgroundColor: '#090b0e', title: 'AZZARO', autoHideMenuBar: true, show: false,
     icon: ICON,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: true }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: true, webviewTag: true }
   });
   win.once('ready-to-show', () => { if (startHidden && keepInTray) ensureTray(); else win.show(); });
   win.on('close', e => { if (keepInTray && !quitting) { e.preventDefault(); win.hide(); ensureTray(); } });
@@ -57,7 +57,31 @@ async function createWindow() {
   win.webContents.on('did-finish-load', () => { if (startHidden) keepInTray = true; });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!inApp(url)) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+  // 4.5: the Discord tab is Discord's own web app in its own sealed-off view: no AZZARO code runs inside it,
+  // and only Discord's pages may load there. You sign in on Discord's page; AZZARO never sees it.
+  win.webContents.on('will-attach-webview', (e, wp, params) => {
+    delete wp.preload; wp.nodeIntegration = false; wp.contextIsolation = true; wp.sandbox = true; wp.webSecurity = true; wp.allowRunningInsecureContent = false;
+    if (!isDiscordUrl(params.src) || params.partition !== 'persist:discord') e.preventDefault();
+  });
 }
+const isDiscordUrl = u => { try { const h = new URL(u).hostname; return new URL(u).protocol === 'https:' && /(^|\.)(discord\.com|discordapp\.com|discord\.gg|discord\.new|discord\.gift)$/i.test(h); } catch { return false; } };
+let dcReady = false;
+function setupDiscordSession() {
+  if (dcReady) return; dcReady = true;
+  const ses = session.fromPartition('persist:discord');
+  ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|azzaro|AZZARO)\/\S+/g, ''));
+  const okOrigin = u => isDiscordUrl(u || '');
+  const allowed = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen', 'speaker-selection']);
+  ses.setPermissionRequestHandler((wc, perm, cb, details) => cb(allowed.has(perm) && okOrigin(details && (details.requestingUrl || details.securityOrigin) || wc.getURL())));
+  ses.setPermissionCheckHandler((wc, perm, origin) => allowed.has(perm) && okOrigin(origin));
+}
+app.on('web-contents-created', (_e, wc) => {
+  if (wc.getType() !== 'webview') return;
+  setupDiscordSession();
+  wc.setWindowOpenHandler(({ url }) => { if (isDiscordUrl(url)) wc.loadURL(url); else if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  wc.on('will-navigate', (e, url) => { if (!isDiscordUrl(url)) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+  wc.on('will-redirect', (e, url) => { if (!isDiscordUrl(url)) e.preventDefault(); });
+});
 
 app.whenReady().then(() => {
   // Local clips, pictures and songs. Supports byte ranges so videos can seek.
