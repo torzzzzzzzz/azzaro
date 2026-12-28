@@ -1,7 +1,7 @@
 // AZZARO desktop app: main process.
 // Serves the app from a private local web server (needed so Twitch and YouTube players work),
 // launches games through their launchers, scans the PC for installed games, and keeps your data in a file.
-const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification, Tray, Menu, nativeImage, globalShortcut, safeStorage, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification, Tray, Menu, nativeImage, globalShortcut, safeStorage, session, desktopCapturer, clipboard } = require('electron');
 const os = require('os');
 const netSock = require('net');
 const path = require('path');
@@ -71,16 +71,47 @@ function setupDiscordSession() {
   const ses = session.fromPartition('persist:discord');
   ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|azzaro|AZZARO)\/\S+/g, ''));
   const okOrigin = u => isDiscordUrl(u || '');
-  const allowed = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen', 'speaker-selection']);
+  const allowed = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen', 'speaker-selection', 'display-capture', 'pointerLock', 'keyboardLock', 'idle-detection']);
   ses.setPermissionRequestHandler((wc, perm, cb, details) => cb(allowed.has(perm) && okOrigin(details && (details.requestingUrl || details.securityOrigin) || wc.getURL())));
   ses.setPermissionCheckHandler((wc, perm, origin) => allowed.has(perm) && okOrigin(origin));
+  // screen sharing: you pick a screen or window in AZZARO's own picker; nothing is shared until you press Share
+  ses.setDisplayMediaRequestHandler(async (req, cb) => {
+    try {
+      if (!okOrigin(req.securityOrigin || (req.frame && req.frame.url) || '')) return cb({});
+      const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false });
+      const list = sources.filter(x => !/^AZZARO$/i.test(x.name) || x.id.startsWith('screen')).map(x => ({ id: x.id, name: String(x.name).slice(0, 80), screen: x.id.startsWith('screen'), thumb: x.thumbnail && !x.thumbnail.isEmpty() ? x.thumbnail.toDataURL() : '' }));
+      const pick = await askScreenPick(list);
+      const src = pick && sources.find(x => x.id === pick.id);
+      if (!src) return cb({});
+      cb(pick.audio && process.platform === 'win32' ? { video: src, audio: 'loopback' } : { video: src });
+    } catch { try { cb({}); } catch {} }
+  });
 }
+let pickSeq = 0; const pickWait = new Map();
+function askScreenPick(list) {
+  return new Promise(res => { if (!win || win.isDestroyed()) return res(null); const id = ++pickSeq; pickWait.set(id, res);
+    if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.webContents.send('dc:pick', { id, list });
+    setTimeout(() => { if (pickWait.has(id)) { pickWait.delete(id); res(null); } }, 120000); });
+}
+ipcMain.handle('dc:picked', (_e, id, choice) => { const r = pickWait.get(id); if (!r) return false; pickWait.delete(id); r(choice && typeof choice.id === 'string' ? { id: choice.id, audio: !!choice.audio } : null); return true; });
 app.on('web-contents-created', (_e, wc) => {
   if (wc.getType() !== 'webview') return;
   setupDiscordSession();
   wc.setWindowOpenHandler(({ url }) => { if (isDiscordUrl(url)) wc.loadURL(url); else if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => { if (!isDiscordUrl(url)) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
   wc.on('will-redirect', (e, url) => { if (!isDiscordUrl(url)) e.preventDefault(); });
+  // right-click menu: spelling fixes, cut, copy, paste, links and images, like a normal browser
+  wc.on('context-menu', (_ev, p) => {
+    const items = [];
+    if (p.misspelledWord) { for (const sug of (p.dictionarySuggestions || []).slice(0, 5)) items.push({ label: sug, click: () => wc.replaceMisspelling(sug) }); if (items.length) items.push({ type: 'separator' }); }
+    if (p.linkURL && /^https:\/\//.test(p.linkURL)) items.push({ label: 'Open link in browser', click: () => shell.openExternal(p.linkURL) }, { label: 'Copy link', click: () => clipboard.writeText(p.linkURL) }, { type: 'separator' });
+    if (p.mediaType === 'image') items.push({ label: 'Copy image', click: () => wc.copyImageAt(p.x, p.y) }, { type: 'separator' });
+    if (p.isEditable) items.push({ label: 'Cut', enabled: p.editFlags.canCut, click: () => wc.cut() }, { label: 'Copy', enabled: p.editFlags.canCopy, click: () => wc.copy() }, { label: 'Paste', enabled: p.editFlags.canPaste, click: () => wc.paste() }, { label: 'Select all', click: () => wc.selectAll() });
+    else if (p.selectionText) items.push({ label: 'Copy', click: () => wc.copy() });
+    while (items.length && items[items.length - 1].type === 'separator') items.pop();
+    if (items.length && win) Menu.buildFromTemplate(items).popup({ window: win });
+  });
+  wc.on('render-process-gone', () => setTimeout(() => { try { if (!wc.isDestroyed()) wc.reload(); } catch {} }, 1500));
 });
 
 app.whenReady().then(() => {
@@ -227,7 +258,35 @@ function medalFiles() {
 function kindOf(p) { try { const fd = fs.openSync(p, 'r'), b = Buffer.alloc(16); fs.readSync(fd, b, 0, 16, 0); fs.closeSync(fd); const h = b.toString('latin1');
   if (h.startsWith('SQLite format 3')) return 'sqlite'; if (/^\s*[\[{]/.test(h)) return 'json'; if (/\.ldb$|\.log$/i.test(p) && /MANIFEST|CURRENT/.test(path.basename(p)) === false) return 'leveldb-or-log'; return 'other'; } catch { return 'unreadable'; } }
 // walks any parsed JSON value and pulls out event-looking objects: a time and a kill-ish name
-let EVID = new Map();
+let STRUCT_FROM_FILES = null, EVID = new Map(), EVCAT = new Map(), EVALL = new Map(), CUR_CAT = null, MP_STRUCT = null;
+let MP = null; try { MP = require('./src/vendor/msgpackr.js'); } catch {}
+// Medal keeps each clip's details as MessagePack (msgpackr records), sometimes behind a 3-byte length header
+function mpDecode(buf, structures) {
+  if (!MP || !buf || !buf.length) return null; buf = Buffer.from(buf);
+  const tries = [];
+  if (buf[0] === 0xdc && buf.length >= 3 && buf.readUInt16BE(1) === buf.length - 3) tries.push(buf.subarray(3));
+  if (buf[0] === 0xdd && buf.length >= 5 && buf.readUInt32BE(1) === buf.length - 5) tries.push(buf.subarray(5));
+  tries.push(buf);
+  for (const b of tries) for (const st of (structures ? [structures, null] : [null])) {
+    try { const pk = new MP.Packr({ structures: st ? st.map(x => x.slice()) : [], useRecords: true, mapsAsObjects: true, int64AsType: 'number' }); const v = pk.unpack(b); if (v && typeof v === 'object') return v; } catch {}
+  }
+  return null;
+}
+// last resort: look for MessagePack lists and maps anywhere inside the blob and read any Medal kill events in them
+function scanBlob(buf, out) {
+  if (!MP) return out; buf = Buffer.from(buf); const u = new MP.Unpackr({ useRecords: false, mapsAsObjects: true, int64AsType: 'number' }), seen = new Set(); let tries = 0;
+  for (let i = 0; i < buf.length && tries < 6000 && out.length < 200; i++) { const b = buf[i];
+    if (!((b >= 0x80 && b <= 0x9f) || (b >= 0xdc && b <= 0xdf))) continue; tries++;
+    let v; try { u.unpackMultiple(buf.subarray(i), x => { v = x; return false; }); } catch {}
+    if (!v || typeof v !== 'object') continue; const got = eventsIn(v, []);
+    for (const e of got) { const k = Math.round(e.value) + '|' + e.name; if (!seen.has(k)) { seen.add(k); out.push(e); } }
+  }
+  return out;
+}
+// identifier-like words inside a blob; only words found in every sampled clip are reported, so clip titles stay out
+const blobWords = buf => new Set((Buffer.from(buf).toString('latin1').match(/[A-Za-z_][A-Za-z0-9_]{2,29}/g) || []).filter(w => /[a-z]/.test(w)));
+const isStructList = v => Array.isArray(v) && v.length >= 1 && v.every(x => Array.isArray(x) && x.length && x.every(k => typeof k === "string"));
+function findStructs(v, d = 0) { if (!v || d > 4) return null; if (isStructList(v)) return v; if (typeof v === 'object') for (const x of Object.values(v)) { const r = findStructs(x, d + 1); if (r) return r; } return null; }
 const winTime = x => typeof x === 'number' && x > 1.2e16 && x < 1.5e16 ? x / 1000 - 11644473600000 : x; // Chromium-style microseconds since 1601 -> ms since 1970
 function eventsIn(v, out, depth = 0, ctx = false) {
   if (v == null || depth > 9 || out.length > 300) return out;
@@ -236,13 +295,15 @@ function eventsIn(v, out, depth = 0, ctx = false) {
   const keys = Object.keys(v); let tk = null, tv = null, name = '', numType = null;
   for (const k of keys) { const x = v[k]; if (tk === null && TIME_KEY.test(k) && typeof x === 'number' && isFinite(x)) { tk = k; tv = winTime(x); } else if (tk === null && TIME_KEY.test(k) && typeof x === 'string' && /^\d{4}-\d\d-\d\dT/.test(x) && isFinite(Date.parse(x))) { tk = k + '_date'; tv = Date.parse(x); } if (TYPE_KEY.test(k)) { if (!name && typeof x === 'string' && x.length < 80) name = x; else if (typeof x === 'number') numType = x; } }
   // a named kill-type event, or any timed entry inside a list of bookmarks, markers or events (Medal may store the kind as a number)
-  if (!name) for (const k of keys) { const x = v[k]; if (typeof x === 'string' && EVID.has(x)) { name = EVID.get(x); break; } }
-  else if (EVID.has(name)) name = EVID.get(name);
-  if (tk !== null && !EV_BAD.test(name) && (name && EV_WORD.test(name + ' ' + keys.join(' ')) || ctx)) out.push({ key: tk, value: tv, name: (name || (numType != null ? 'mark ' + numType : 'mark')).slice(0, 40) });
+  let named = false;
+  if (!name) for (const k of keys) { const x = v[k]; if (typeof x === 'string' && EVID.has(x)) { name = EVID.get(x); named = true; break; } }
+  else if (EVID.has(name)) { name = EVID.get(name); named = true; }
+  if (!named) for (const k of keys) { const x = v[k]; if ((typeof x === 'number' || /^\d+$/.test(String(x))) && /event|type|kind|^id$/i.test(k)) { const m = (CUR_CAT && EVCAT.get(CUR_CAT)) || EVALL, e = m.get(String(x)); if (e) { name = e.name; named = true; if (/tomb|dead|death/i.test(e.icon || '') && !EV_WORD.test(e.name)) name = 'death ' + e.name; break; } } }
+  if (tk !== null && !EV_BAD.test(name) && (name && EV_WORD.test(name + (named ? '' : ' ' + keys.join(' '))) || (ctx && !named))) out.push({ key: tk, value: tv, name: (name || (numType != null ? 'mark ' + numType : 'mark')).slice(0, 40) });
   for (const k of keys) if (v[k] && typeof v[k] === 'object') eventsIn(v[k], out, depth + 1, MARK_CTX.test(k));
   return out;
 }
-const tryJSON = t => { if (t instanceof Uint8Array) { if (t.length > 4e6) return null; t = Buffer.from(t).toString('utf8'); } if (typeof t !== 'string' || t.length < 2 || t.length > 4e6 || !/^\s*[\[{]/.test(t)) return null; try { return deepJSON(JSON.parse(t), 0); } catch { return null; } };
+const tryJSON = t => { if (t instanceof Uint8Array) { if (t.length > 4e6) return null; const mv = mpDecode(t, MP_STRUCT); if (mv) return deepJSON(mv, 0); t = Buffer.from(t).toString('utf8'); } if (typeof t !== 'string' || t.length < 2 || t.length > 4e6 || !/^\s*[\[{]/.test(t)) return null; try { return deepJSON(JSON.parse(t), 0); } catch { return null; } };
 // JSON inside JSON: some apps save a list as a string within a field
 function deepJSON(v, d) { if (d > 6 || v == null) return v; if (typeof v === 'string' && v.length > 1 && v.length < 2e6 && /^\s*[\[{]/.test(v)) { try { return deepJSON(JSON.parse(v), d + 1); } catch { return v; } } if (Array.isArray(v)) return v.map(x => deepJSON(x, d + 1)); if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = deepJSON(v[k], d + 1); return o; } return v; }
 // the shape of a value with personal text hidden: keys, types, numbers, and Medal's own event names
@@ -263,11 +324,22 @@ function medalScan(names) {
   let files = []; try { files = medalFiles(); } catch {}
   report.found = files.length > 0;
   EVID = new Map(); report.eventTypes = [];
+  EVCAT = new Map(); EVALL = new Map(); const allCount = new Map();
+  for (const f of files.filter(x => /recorder[^\\/]*[\\/]events\.json$/i.test(x.p))) { try { const j = JSON.parse(fs.readFileSync(f.p, 'utf8'));
+    for (const [gid, g] of Object.entries(j || {})) { if (!g || typeof g !== 'object' || !g.Events) continue; const m = new Map();
+      for (const e of Object.values(g.Events)) { if (!e || e.EventID == null) continue; const v = { name: String(e.EventName || '').slice(0, 40), icon: String(e.Icon || '') }; m.set(String(e.EventID), v); allCount.set(String(e.EventID), (allCount.get(String(e.EventID)) || 0) + 1); if (!EVALL.has(String(e.EventID))) EVALL.set(String(e.EventID), v); }
+      EVCAT.set(String(gid), m); if (g.CategoryStringID) EVCAT.set(String(g.CategoryStringID), m); }
+    report.eventGames = [...new Set([...EVCAT.values()])].length; report.eventNamesByGame = Object.entries(j || {}).slice(0, 40).map(([gid, g]) => g && g.Events ? `${String(g.GameName || gid).slice(0, 30)}: ${Object.values(g.Events).map(e => `${e.EventID}=${String(e.EventName || '').slice(0, 30)}`).join(', ')}` : '').filter(Boolean);
+  } catch {} }
+  for (const [k, n] of allCount) if (n > 1) EVALL.delete(k); // ids that mean different things in different games need the game
   for (const f of files.filter(x => /recorder[^\\/]*[\\/]events\.json$/i.test(x.p))) { try { const j = JSON.parse(fs.readFileSync(f.p, 'utf8'));
     for (const [id, val] of Object.entries(j || {})) { let nm = ''; if (typeof val === 'string') nm = val; else if (val && typeof val === 'object') { for (const k of ['name', 'title', 'label', 'displayName', 'eventName', 'type', 'key', 'event']) if (typeof val[k] === 'string') { nm = val[k]; break; } }
       if (nm) EVID.set(id, nm.slice(0, 40)); }
     const first = Object.entries(j || {})[0]; report.eventTypes.push({ file: f.rel, count: Object.keys(j || {}).length, names: [...EVID.values()].slice(0, 40), sample: first ? shapeOf(first[1], null) : null }); } catch (e) { report.notes.push(`${f.rel}: ${String(e.message).slice(0, 80)}`); } }
-  report.samples = [];
+  report.samples = []; const bw = [];
+  // field names may also sit in one of Medal's settings files
+  STRUCT_FROM_FILES = null;
+  for (const f of files.filter(x => /[\\/]store[\\/][^\\/]+\.json$/i.test(x.p) && x.size < 30e6)) { try { const sl = findStructs(JSON.parse(fs.readFileSync(f.p, 'utf8'))); if (sl && (!STRUCT_FROM_FILES || sl.length > STRUCT_FROM_FILES.length)) { STRUCT_FROM_FILES = sl; report.structFile = f.rel; } } catch {} }
   let DatabaseSync = null; try { ({ DatabaseSync } = require('node:sqlite')); } catch { report.notes.push('This AZZARO can\'t open SQLite files.'); }
   for (const f of files.slice(0, 400)) {
     const kind = kindOf(f.p); report.files.push({ file: f.rel, size: f.size, kind });
@@ -278,6 +350,13 @@ function medalScan(names) {
         const db = new DatabaseSync(tmp, { readOnly: true }), info = { file: f.rel, tables: [] };
         const tables = db.prepare("select name from sqlite_master where type='table'").all().map(r => r.name).filter(n => !/^sqlite_/.test(n));
         const idToClip = new Map(), evRows = [];
+        // shared MessagePack structures (the field names for each clip's details) are kept in key_values
+        MP_STRUCT = STRUCT_FROM_FILES;
+        if (tables.includes('key_values')) { try { const kv = db.prepare('select key, value from key_values').all(); info.keyValues = [];
+          for (const r of kv) { let v = r.value, dec = null; if (v instanceof Uint8Array) dec = mpDecode(v, null); else if (typeof v === 'string') { try { dec = JSON.parse(v); } catch {} }
+            const sl = findStructs(dec); if (sl && (!MP_STRUCT || sl.length > MP_STRUCT.length)) { MP_STRUCT = sl; info.structuresFrom = String(r.key).slice(0, 60); }
+            info.keyValues.push(`${String(r.key).slice(0, 60)} (${v instanceof Uint8Array ? 'binary ' + v.length : typeof v}${dec ? ', decodes' : ''})`); }
+          if (MP_STRUCT) info.structures = MP_STRUCT.length; } catch (e) { report.notes.push('key_values: ' + String(e.message).slice(0, 80)); } }
         for (const t of tables.slice(0, 80)) {
           let cols = []; try { cols = db.prepare(`pragma table_info("${t.replace(/"/g, '""')}")`).all().map(c => c.name); } catch { continue; }
           let rows = 0; try { rows = db.prepare(`select count(*) n from "${t.replace(/"/g, '""')}"`).get().n; } catch {}
@@ -287,9 +366,11 @@ function medalScan(names) {
           const it = (function* () { for (const r of st.iterate()) { for (const k in r) if (typeof r[k] === 'bigint') r[k] = Number(r[k]); yield r; } })();
           for (const row of it) {
             let clip = null; for (const c of cols) { clip = nameIn(row[c]); if (clip) break; }
+            CUR_CAT = row.category_id != null ? String(row.category_id) : null;
             if (/^medal-(?!guest)/i.test(path.basename(f.p)) && row.metadata != null) { const nClip = report.samples.filter(x => x.clip).length, nOther = report.samples.length - nClip;
               if ((clip && nClip < 2) || (!clip && nOther < 1)) { const mj = tryJSON(row.metadata); report.samples.push({ table: t, clip: !!clip, metadataType: row.metadata instanceof Uint8Array ? 'binary' : typeof row.metadata, shape: mj ? shapeOf(mj, EVID) : (row.metadata instanceof Uint8Array ? `binary(${row.metadata.length}) starts ${Buffer.from(row.metadata.slice(0, 6)).toString('hex')}` : `text(${String(row.metadata).length})`) }); } }
             const evs = []; for (const c of cols) { const j = tryJSON(row[c]); if (j) eventsIn(j, evs); }
+            if (clip && row.metadata instanceof Uint8Array && row.metadata.length < 4e6) { if (!evs.length && !mpDecode(row.metadata, MP_STRUCT)) { scanBlob(row.metadata, evs); report.scanned = (report.scanned || 0) + 1; } if (bw.length < 8) bw.push(blobWords(row.metadata)); }
             if (clip) { addEpochs(clip, cols.map(c => [c, typeof row[c] === 'string' && /^\d{10,13}$/.test(row[c]) ? +row[c] : row[c]])); for (const c of cols) { const j = tryJSON(row[c]); if (j && typeof j === 'object' && !Array.isArray(j)) addEpochs(clip, Object.entries(j)); }
               for (const c of cols) if (/(^|_)(id|uuid|contentid|clipid|content_id|clip_id|localid|local_id)$/i.test(c) && row[c] != null) idToClip.set(String(row[c]), clip); if (evs.length) add(clip, evs); }
             else { // a row that is itself one event, pointing at a clip by id
@@ -314,6 +395,7 @@ function medalScan(names) {
     }
   }
   report.clipsWithEvents = Object.keys(events).length;
+  if (bw.length >= 2) report.blobKeys = [...bw[0]].filter(w => bw.every(x => x.has(w))).slice(0, 80);
   return { report, events, epochs };
 }
 let medalCache = null;
